@@ -281,7 +281,7 @@ Singleton {
     // (lock/HaloText), and the width of the copy of the picture read for
     // the texts' ink (lock/Backdrop)
     readonly property int lockHaloRadius: 3
-    readonly property int lockProbeColumns: 128
+    readonly property int lockProbeColumns: 256
     readonly property int lockFieldHeight: 44
     readonly property int lockShake: 10          // px the field moves on a wrong password
     readonly property int lockMediaWidth: 360
@@ -301,7 +301,9 @@ Singleton {
     // switcher and the power buttons
     property color fg2: "#d5c4a1"                      // the date
     readonly property color loginVeil: root.alpha(bgDeep, 0.55)  // over the background picture
-    readonly property color loginPill: root.alpha(bg, 0.88)
+    // (the session menu and the power buttons over the picture: their text
+    // at 4.5 and the red power-off icon at 3, whatever is behind)
+    readonly property color loginPill: root.alpha(bg, Math.max(0.88, solidFor(bg, [fg], 4.5), solidFor(bg, [red], 3)))
     readonly property color loginHighlight: root.alpha(fg, 0.14) // chosen session, hover
     readonly property int loginEdge: 14            // pills from the screen edges
     readonly property int loginSmallText: 12       // session pill, "1 de 2", power hint
@@ -435,11 +437,13 @@ Singleton {
         return Qt.rgba(c.r, c.g, c.b, a)
     }
     // The least opacity (in steps of 0.05) of `fill` that keeps every color
-    // of `inks` at 4.5 over it whatever is behind (black or white)
-    function solidFor(fill, inks) {
+    // of `inks` at `least` (4.5 when not given) over it whatever is behind
+    // (black or white)
+    function solidFor(fill, inks, least) {
+        const need = least || 4.5
         const over = (b, a) => Qt.rgba(fill.r * a + b * (1 - a), fill.g * a + b * (1 - a), fill.b * a + b * (1 - a), 1)
         for (let a = 0.6; a < 1; a += 0.05) {
-            if (inks.every(c => contrast(c, over(0, a)) >= 4.5 && contrast(c, over(1, a)) >= 4.5))
+            if (inks.every(c => contrast(c, over(0, a)) >= need && contrast(c, over(1, a)) >= need))
                 return Math.round(a * 100) / 100
         }
         return 1

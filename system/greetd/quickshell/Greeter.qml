@@ -63,13 +63,19 @@ FloatingWindow {
             anchors.fill: parent
             source: GreeterState.picture
         }
-        // Over the picture, each text in the tone that reads (with a halo
-        // where neither does); without it, the theme's text
-        function inkFor(item) {
+        // What is behind a text: the picture under the veil where it
+        // shows (null while not read, or when the reading failed), else the
+        // plain color under the veil
+        function rangeOf(item) {
             if (!background.shown)
-                return null
+                return backdrop.rangeOver(background.plain)
+            return backdrop.failed ? null : backdrop.range(item)
+        }
+        // Each text in the flavor's tone that reads there (with a halo where
+        // neither does)
+        function inkFor(item) {
             const tones = Ink.tones(String(Theme.text), String(Theme.bgHard))
-            return Ink.ink(tones.light, tones.dark, backdrop.failed ? null : backdrop.range(item))
+            return Ink.ink(tones.light, tones.dark, rangeOf(item))
         }
 
         Rectangle {
@@ -94,7 +100,8 @@ FloatingWindow {
             width: sessionRow.implicitWidth + 24
             height: sessionRow.implicitHeight + 12
             radius: Theme.pillRadius
-            color: sessionMouse.containsMouse ? Theme.loginHighlight : Theme.loginPill
+            // (the hover over the pill, never instead of it: it stays solid)
+            color: sessionMouse.containsMouse ? Qt.tint(Theme.loginPill, Theme.loginHighlight) : Theme.loginPill
             visible: GreeterState.sessions.length > 0
 
             Row {
@@ -270,11 +277,15 @@ FloatingWindow {
                     spacing: Theme.loginChevronGap
                     readonly property bool many: GreeterState.users.length > 1
 
-                    Text {
+                    HaloText {
+                        id: chevronLeft
                         anchors.verticalCenter: parent.verticalCenter
                         visible: parent.many
                         text: "\u{f0141}"
-                        color: Theme.fg4
+                        readonly property var ink: { backdrop.lums; backdrop.failed; screen.width; screen.height; return screen.inkFor(chevronLeft) }
+                        color: ink ? ink.text : Theme.fg4
+                        haloColor: ink ? ink.halo : Theme.bgHard
+                        haloAlpha: ink ? ink.alpha : 0
                         font.family: Theme.font
                         font.pixelSize: Theme.loginChevron
 
@@ -386,11 +397,15 @@ FloatingWindow {
                         }
                     }
 
-                    Text {
+                    HaloText {
+                        id: chevronRight
                         anchors.verticalCenter: parent.verticalCenter
                         visible: parent.many
                         text: "\u{f0142}"
-                        color: Theme.fg4
+                        readonly property var ink: { backdrop.lums; backdrop.failed; screen.width; screen.height; return screen.inkFor(chevronRight) }
+                        color: ink ? ink.text : Theme.fg4
+                        haloColor: ink ? ink.halo : Theme.bgHard
+                        haloAlpha: ink ? ink.alpha : 0
                         font.family: Theme.font
                         font.pixelSize: Theme.loginChevron
 
@@ -431,11 +446,15 @@ FloatingWindow {
                     }
                 }
 
-                Text {
+                HaloText {
+                    id: switchHint
                     anchors.horizontalCenter: parent.horizontalCenter
                     visible: GreeterState.users.length > 1
                     text: "← → troca de usuário"
-                    color: Theme.fg4
+                    readonly property var ink: { backdrop.lums; backdrop.failed; screen.width; screen.height; return screen.inkFor(switchHint) }
+                    color: ink ? ink.text : Theme.fg4
+                    haloColor: ink ? ink.halo : Theme.bgHard
+                    haloAlpha: ink ? ink.alpha : 0
                     font.family: Theme.font
                     font.pixelSize: Theme.loginHintText
                 }
@@ -444,6 +463,8 @@ FloatingWindow {
             PasswordField {
                 id: field
                 anchors.horizontalCenter: parent.horizontalCenter
+                // (the lines under its pill, over the picture: what is behind them)
+                rangeOf: item => screen.rangeOf(item)
                 fieldWidth: Theme.loginFieldWidth
                 fieldHeight: Theme.loginFieldHeight
                 checking: GreeterState.checking

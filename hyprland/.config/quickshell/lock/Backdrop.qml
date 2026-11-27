@@ -93,6 +93,13 @@ Item {
         onTriggered: root.failed = true
     }
 
+    // A plain color as the screen shows it (under the veil): the range of a
+    // screen with no picture
+    function rangeOver(color) {
+        const va = veil.a
+        const l = Ink.luminanceRgb([color.r, color.g, color.b].map((c, k) => (c * (1 - va) + [veil.r, veil.g, veil.b][k] * va) * 255))
+        return { lo: l, hi: l }
+    }
     // The darkest and lightest tones behind `item` (in this item's
     // coordinates, the screen); null while not read
     function range(item) {
@@ -100,8 +107,10 @@ Item {
             return null
         const p = item.mapToItem(root, 0, 0)
         const fx = cols / width, fy = rows / height
-        const x0 = Math.max(0, Math.floor(p.x * fx)), x1 = Math.min(cols - 1, Math.ceil((p.x + item.width) * fx))
-        const y0 = Math.max(0, Math.floor(p.y * fy)), y1 = Math.min(rows - 1, Math.ceil((p.y + item.height) * fy))
+        // (a cell more around it: thin lines of the picture next to small
+        // letters count too)
+        const x0 = Math.max(0, Math.floor(p.x * fx) - 1), x1 = Math.min(cols - 1, Math.ceil((p.x + item.width) * fx) + 1)
+        const y0 = Math.max(0, Math.floor(p.y * fy) - 1), y1 = Math.min(rows - 1, Math.ceil((p.y + item.height) * fy) + 1)
         const values = []
         for (let y = y0; y <= y1; y++)
             for (let x = x0; x <= x1; x++)

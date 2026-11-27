@@ -12,6 +12,8 @@ Rectangle {
     property string source: ""
     // The picture is on the screen (the texts over it pick their ink)
     readonly property bool shown: picture.status === Image.Ready
+    // The plain color, without a picture
+    readonly property color plain: color
 
     // (plain: bgDeep where the text reads on it, else bgHard, where it
     // always does)

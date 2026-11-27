@@ -13,6 +13,7 @@ Item {
     property alias font: main.font
     property alias horizontalAlignment: main.horizontalAlignment
     property alias elide: main.elide
+    property alias wrapMode: main.wrapMode
     property color color: Theme.text
     property color haloColor: Theme.bgHard
     property real haloAlpha: 0
@@ -45,6 +46,7 @@ Item {
             textFormat: Text.PlainText
             font: main.font
             elide: main.elide
+            wrapMode: main.wrapMode
             horizontalAlignment: main.horizontalAlignment
             color: Theme.alpha(root.haloColor, root.haloAlpha)
         }

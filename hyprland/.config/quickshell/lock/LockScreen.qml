@@ -73,13 +73,19 @@ Scope {
                     anchors.fill: parent
                     source: BackgroundStore.picture
                 }
-                // Over the picture, each text in the tone that reads (with a
-                // halo where neither does); without it, the theme's text
-                function inkFor(item) {
+                // What is behind a text: the picture where it shows (null
+                // while not read, or when the reading failed), else the plain
+                // color
+                function rangeOf(item) {
                     if (!background.shown)
-                        return null
+                        return backdrop.rangeOver(background.plain)
+                    return backdrop.failed ? null : backdrop.range(item)
+                }
+                // Each text in the flavor's tone that reads there (with a halo
+                // where neither does)
+                function inkFor(item) {
                     const tones = Ink.tones(String(Theme.text), String(Theme.bgHard))
-                    return Ink.ink(tones.light, tones.dark, backdrop.failed ? null : backdrop.range(item))
+                    return Ink.ink(tones.light, tones.dark, rangeOf(item))
                 }
 
                 // A click anywhere gives the keys back to the field; moving
@@ -133,6 +139,8 @@ Scope {
                         PasswordField {
                             id: field
                             anchors.horizontalCenter: parent.horizontalCenter
+                            // (its messages over the picture: what is behind them)
+                            rangeOf: item => content.rangeOf(item)
                             onActivity: LockState.activity()
                             checking: LockState.checking
                             error: LockState.error
