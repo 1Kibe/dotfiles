@@ -20,6 +20,9 @@ Column {
     property int size: Theme.lockAvatarSize
     // The login screen draws the name itself (with "1 de 2")
     property bool showName: true
+    // Over a picture: the name's color and halo (lock/backdrop.js); null: the
+    // theme's text
+    property var ink: null
 
     spacing: 10
 
@@ -65,17 +68,16 @@ Column {
         }
     }
 
-    Text {
+    HaloText {
         anchors.horizontalCenter: parent.horizontalCenter
         visible: root.showName
         text: root.shownName
-        textFormat: Text.PlainText
-        maximumLineCount: 1
-        wrapMode: Text.NoWrap
         elide: Text.ElideRight
         width: Math.min(implicitWidth, Theme.lockFieldWidth)
         horizontalAlignment: Text.AlignHCenter
-        color: Theme.text
+        color: root.ink ? root.ink.text : Theme.text
+        haloColor: root.ink ? root.ink.halo : Theme.bgHard
+        haloAlpha: root.ink ? root.ink.alpha : 0
         font.family: Theme.font
         font.pixelSize: 17
     }

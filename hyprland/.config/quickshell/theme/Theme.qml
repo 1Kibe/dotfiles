@@ -277,11 +277,22 @@ Singleton {
     readonly property int lockDateSize: 15
     readonly property int lockAvatarSize: 96
     readonly property int lockFieldWidth: 300
+    // The halo of a text over the lock picture, out to this many pixels
+    // (lock/HaloText), and the width of the copy of the picture read for
+    // the texts' ink (lock/Backdrop)
+    readonly property int lockHaloRadius: 3
+    readonly property int lockProbeColumns: 128
     readonly property int lockFieldHeight: 44
     readonly property int lockShake: 10          // px the field moves on a wrong password
     readonly property int lockMediaWidth: 360
-    readonly property color lockFieldFill: root.alpha(bgHard, 0.75)
-    readonly property color lockPillFill: root.alpha(bgHard, 0.6)
+    // The field's and the status pill's fill: translucent, but never so
+    // much that a picture behind (any pixel, black or white) takes their text
+    // or the field's hint under 4.5; the hint is fg2 where fg2 reaches 4.5 on
+    // bgHard, else the text
+    readonly property color lockHint: contrast(fg2, bgHard) >= 4.5 ? fg2 : text
+    readonly property real lockFillAlpha: solidFor(bgHard, [text, lockHint])
+    readonly property color lockFieldFill: root.alpha(bgHard, Math.max(0.75, lockFillAlpha))
+    readonly property color lockPillFill: root.alpha(bgHard, Math.max(0.6, lockFillAlpha))
     readonly property real lockLockedOpacity: 0.55   // the field while locked out (too many attempts)
     readonly property int spinnerPeriod: 900        // one turn of the "Conferindo…" spinner, ms
 
@@ -422,6 +433,16 @@ Singleton {
 
     function alpha(c, a) {
         return Qt.rgba(c.r, c.g, c.b, a)
+    }
+    // The least opacity (in steps of 0.05) of `fill` that keeps every color
+    // of `inks` at 4.5 over it whatever is behind (black or white)
+    function solidFor(fill, inks) {
+        const over = (b, a) => Qt.rgba(fill.r * a + b * (1 - a), fill.g * a + b * (1 - a), fill.b * a + b * (1 - a), 1)
+        for (let a = 0.6; a < 1; a += 0.05) {
+            if (inks.every(c => contrast(c, over(0, a)) >= 4.5 && contrast(c, over(1, a)) >= 4.5))
+                return Math.round(a * 100) / 100
+        }
+        return 1
     }
     // WCAG contrast of two colors
     function contrast(a, b) {

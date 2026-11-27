@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Wayland
 import qs.theme
 import qs.state
+import "backdrop.js" as Ink
 
 // The lock screen (ext-session-lock): one surface per monitor, also on a
 // monitor plugged in while locked. Every surface has the password field, so
@@ -61,9 +62,24 @@ Scope {
                 }
 
                 // The picture chosen in the background picker (plain without one)
-                LockBackground {
+                // What the picture looks like behind each text (under it)
+                Backdrop {
+                    id: backdrop
                     anchors.fill: parent
                     source: BackgroundStore.picture
+                }
+                LockBackground {
+                    id: background
+                    anchors.fill: parent
+                    source: BackgroundStore.picture
+                }
+                // Over the picture, each text in the tone that reads (with a
+                // halo where neither does); without it, the theme's text
+                function inkFor(item) {
+                    if (!background.shown)
+                        return null
+                    const tones = Ink.tones(String(Theme.text), String(Theme.bgHard))
+                    return Ink.ink(tones.light, tones.dark, backdrop.failed ? null : backdrop.range(item))
                 }
 
                 // A click anywhere gives the keys back to the field; moving
@@ -96,7 +112,10 @@ Scope {
                     spacing: 36
 
                     BigClock {
+                        id: bigClock
                         anchors.horizontalCenter: parent.horizontalCenter
+                        // (again when the picture is read or the screen changes)
+                        ink: { backdrop.lums; backdrop.failed; content.width; content.height; return content.inkFor(bigClock) }
                     }
 
                     Column {
@@ -104,9 +123,11 @@ Scope {
                         spacing: 18
 
                         UserCard {
+                            id: userCard
                             anchors.horizontalCenter: parent.horizontalCenter
                             name: LockState.displayName
                             photo: LockState.photo
+                            ink: { backdrop.lums; backdrop.failed; content.width; content.height; return content.inkFor(userCard) }
                         }
 
                         PasswordField {

@@ -107,6 +107,9 @@ GREETER_FILES=(
   "hyprland/.config/quickshell/lock/PasswordField.qml:lock/PasswordField.qml"
   "hyprland/.config/quickshell/lock/StatusIcons.qml:lock/StatusIcons.qml"
   "hyprland/.config/quickshell/lock/text.js:lock/text.js"
+  "hyprland/.config/quickshell/lock/HaloText.qml:lock/HaloText.qml"
+  "hyprland/.config/quickshell/lock/Backdrop.qml:lock/Backdrop.qml"
+  "hyprland/.config/quickshell/lock/backdrop.js:lock/backdrop.js"
 )
 
 # Wallpaper in common/.config/wallpapers (also the default of xfce-wallpaper)

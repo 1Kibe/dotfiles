@@ -10,10 +10,15 @@ Rectangle {
 
     // Absolute path of a regular PNG; "" = plain
     property string source: ""
+    // The picture is on the screen (the texts over it pick their ink)
+    readonly property bool shown: picture.status === Image.Ready
 
-    color: Theme.bgDeep
+    // (plain: bgDeep where the text reads on it, else bgHard, where it
+    // always does)
+    color: Theme.contrast(Theme.text, Theme.bgDeep) >= 4.5 ? Theme.bgDeep : Theme.bgHard
 
     Image {
+        id: picture
         anchors.fill: parent
         visible: status === Image.Ready
         source: root.source !== "" ? `file://${root.source}` : ""

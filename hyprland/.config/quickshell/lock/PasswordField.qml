@@ -136,7 +136,7 @@ Column {
             anchors.centerIn: input
             visible: !root.hasText && !root.othersTyping && !root.checking
             text: root.lockedOut ? "Aguarde" : "Senha"
-            color: Theme.fg4
+            color: Theme.lockHint
             font.family: Theme.font
             font.pixelSize: 15
         }

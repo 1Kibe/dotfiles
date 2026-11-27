@@ -4,6 +4,7 @@ import qs.theme
 import qs.lock
 import qs.greeter
 import "lock/text.js" as Clean
+import "lock/backdrop.js" as Ink
 
 // The login screen, one window (cage shows it full screen on the last
 // monitor). Same look as the lock screen: the shared background with a
@@ -47,11 +48,28 @@ FloatingWindow {
     }
 
     Item {
+        id: screen
         anchors.fill: parent
 
-        LockBackground {
+        // What the picture under the veil looks like behind each text
+        Backdrop {
+            id: backdrop
             anchors.fill: parent
             source: GreeterState.picture
+            veil: Theme.loginVeil
+        }
+        LockBackground {
+            id: background
+            anchors.fill: parent
+            source: GreeterState.picture
+        }
+        // Over the picture, each text in the tone that reads (with a halo
+        // where neither does); without it, the theme's text
+        function inkFor(item) {
+            if (!background.shown)
+                return null
+            const tones = Ink.tones(String(Theme.text), String(Theme.bgHard))
+            return Ink.ink(tones.light, tones.dark, backdrop.failed ? null : backdrop.range(item))
         }
 
         Rectangle {
@@ -237,7 +255,9 @@ FloatingWindow {
             spacing: 36
 
             BigClock {
+                id: bigClock
                 anchors.horizontalCenter: parent.horizontalCenter
+                ink: { backdrop.lums; backdrop.failed; screen.width; screen.height; return screen.inkFor(bigClock) }
             }
 
             Column {
@@ -385,21 +405,27 @@ FloatingWindow {
 
                 // "Usuário · 1 de 2"
                 Row {
+                    id: nameRow
                     anchors.horizontalCenter: parent.horizontalCenter
+                    readonly property var ink: { backdrop.lums; backdrop.failed; screen.width; screen.height; return screen.inkFor(nameRow) }
 
-                    Text {
-                        anchors.baseline: count.baseline
+                    HaloText {
+                        anchors.bottom: parent.bottom
                         text: GreeterState.current ? Clean.clean(GreeterState.current.display, 60) : ""
-                        textFormat: Text.PlainText
-                        color: Theme.fg
+                        color: nameRow.ink ? nameRow.ink.text : Theme.fg
+                        haloColor: nameRow.ink ? nameRow.ink.halo : Theme.bgHard
+                        haloAlpha: nameRow.ink ? nameRow.ink.alpha : 0
                         font.family: Theme.font
                         font.pixelSize: Theme.loginNameText
                     }
-                    Text {
+                    HaloText {
                         id: count
+                        anchors.bottom: parent.bottom
                         visible: GreeterState.users.length > 1
                         text: ` · ${GreeterState.userIndex + 1} de ${GreeterState.users.length}`
-                        color: Theme.fg4
+                        color: nameRow.ink ? nameRow.ink.text : Theme.fg4
+                        haloColor: nameRow.ink ? nameRow.ink.halo : Theme.bgHard
+                        haloAlpha: nameRow.ink ? nameRow.ink.alpha : 0
                         font.family: Theme.font
                         font.pixelSize: Theme.loginSmallText
                     }
