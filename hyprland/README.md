@@ -9,7 +9,7 @@ captura de tela, o bloqueio de tela e a tela de login), com temas e perfis próp
 | `hyprland/.config/hypr/` | `~/.config/hypr/` |
 | `hyprland/.config/quickshell/` | `~/.config/quickshell/` |
 | `hyprland/.config/swayimg/` | `~/.config/swayimg/` |
-| `hyprland/.local/bin/` | `~/.local/bin/` (`hypr-atalhos`, `hypr-print`, `hypr-flutuar` (Super+F), `hypr-clip-imagem` (imagens no histórico do clipboard), `hypr-calculadora`, `hypr-travar`, `hypr-hypridle` (sobe o hypridle com os tempos das Configurações), `hypr-energia-ociosa` e `hypr-energia`, o menu de energia no terminal, reserva se o Quickshell cair, `hypr-atualizar` e `hypr-tailscale`, os terminais da central de controle) |
+| `hyprland/.local/bin/` | `~/.local/bin/` (`hypr-atalhos`, `hypr-print`, `hypr-flutuar` (Super+F), `hypr-clip-imagem` (imagens no histórico do clipboard), `hypr-calculadora`, `hypr-travar`, `hypr-hypridle` (sobe o hypridle com os tempos das Configurações), `hypr-energia-ociosa` e `hypr-energia`, o menu de energia no terminal, reserva se o Quickshell cair, `hypr-atualizar` e `hypr-tailscale`, os terminais da central de controle, `hypr-escolher-imagem`, o seletor de arquivos do sistema para o "Escolher arquivo…" do papel de parede) |
 
 Este README fica fora dos links: o GNU Stow ignora `README.*` na raiz de cada pacote.
 
@@ -78,7 +78,8 @@ O `local.lua` fica fora do git e é carregado por último, então pode mudar qua
 Deixe só o bloco da máquina em que você está.
 
 O que você escolhe em Configurações → Aparência (`Super+S`) vai para o `dotfiles_settings.lua`, gerado pelo Quickshell e fora do git;
-ele é carregado antes do `local.lua`, então a máquina continua mandando. Os papéis de parede importados pela galeria ficam em
+ele é carregado antes do `local.lua`, então a máquina continua mandando. Os papéis de parede seus ("Meus papéis" na galeria: os
+escolhidos em Pasta Imagens ou Capturas e os acrescentados por "Escolher arquivo…") ficam em
 `~/.local/share/dotfiles/wallpapers`, fora do repo.
 
 **Na VM** (VMware), o bloco da VM no `local.lua` faz os apps desenharem pela CPU (`LIBGL_ALWAYS_SOFTWARE`). Os apps X11
