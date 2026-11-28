@@ -161,13 +161,23 @@ Singleton {
         ownFound = got
         ownIds = ids.slice(0, maxOwn)
         ownRead = true
-        // Saved with "Salvar e aplicar": picked now it is read back, unless
-        // the screen locked meanwhile (then only saved)
+        // Saved with "Salvar e aplicar": picked now it is read back, with the
+        // material the editor's preview showed, in one change through the
+        // frozen-frame swap, unless the screen locked meanwhile (then only saved)
         if (applyWhenRead !== "" && got.has(applyWhenRead)) {
             const id = applyWhenRead
+            const material = applyMaterialWhenRead
             applyWhenRead = ""
-            if (!LockState.locked && !LockState.wanted)
-                SettingsStore.setMany({ theme: id, flavor: Palettes.flavors(got.get(id))[0].id })
+            applyMaterialWhenRead = ""
+            if (!LockState.locked && !LockState.wanted) {
+                const change = { theme: id, flavor: Palettes.flavors(got.get(id))[0].id }
+                if (material !== "")
+                    change.material = material
+                if (SwapState.run(() => SettingsStore.setMany(change), {}))
+                    applyRefused = ""
+                else if (SwapState.refusal !== "")
+                    applyRefused = `Tema salvo, mas não aplicado: ${SwapState.refusal} Clique nele para aplicar.`
+            }
         }
     }
     Process {
@@ -193,6 +203,22 @@ Singleton {
     // A saved theme to pick as soon as it is read back (the editor's
     // "Salvar e aplicar"): the store takes only a theme the catalog has
     property string applyWhenRead: ""
+    // (and the material that goes with it: "" for none)
+    property string applyMaterialWhenRead: ""
+    // A "Salvar e aplicar" refused (the monitors or the keyboard being applied):
+    // the theme is saved, the Temas page says so (settings/cards/ThemeGrid) while
+    // SwapState says why, or until the next change
+    property string applyRefused: ""
+    Connections {
+        target: SwapState
+        function onRefusalChanged() {
+            if (SwapState.refusal === "")
+                root.applyRefused = ""
+        }
+        function onEnded() {
+            root.applyRefused = ""
+        }
+    }
     readonly property bool busy: saver.running || ownReader.running
     // The index from the folder: the order asked ($b), then the other files
     readonly property string indexScript:
@@ -211,7 +237,7 @@ Singleton {
         + indexScript
     property string saverKind: ""
     property string saverId: ""
-    function saveOwn(theme, andApply) {
+    function saveOwn(theme, andApply, material) {
         if (busy || !ownRead || ownChain === null || LockState.locked || LockState.wanted)
             return false
         const v = Palettes.validateTheme(theme)
@@ -222,6 +248,7 @@ Singleton {
         const order = (ownIds.includes(v.theme.id) ? ownIds : ownIds.concat([v.theme.id])).join("\n")
         saveText = Custom.serialize(v.theme)
         applyWhenRead = andApply === true ? v.theme.id : ""
+        applyMaterialWhenRead = andApply === true && (material === "solid" || material === "oled") ? material : ""
         saverKind = "save"
         saverId = v.theme.id
         saver.command = ["sh", "-c", saveScript, "sh", ownChain.start, "1", v.theme.id, order].concat(ownChain.comps)
@@ -260,8 +287,10 @@ Singleton {
             root.saveText = ""
             root.saverKind = ""
             root.saverId = ""
-            if (!ok)
+            if (!ok) {
                 root.applyWhenRead = ""
+                root.applyMaterialWhenRead = ""
+            }
             root.readOwn()
             if (kind === "save")
                 root.saveDone(ok, ok ? id : "")
