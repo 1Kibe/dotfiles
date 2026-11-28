@@ -80,3 +80,23 @@ function path(E, t, h, w, m) {
          + " C " + B(e[2]) + " " + B(e[1]) + " " + B(e[0])
          + " Z"
 }
+// The same outline as an open line for the thin border of the OLED material:
+// without its side on the screen's edge (the closing one), half a pixel
+// inside the body, so a 1 px line sits on whole pixels and not on the edge
+function line(E, t, h, w, m) {
+    if (!(w > 0 && h > 0))
+        return ""
+    const e = topEnd(w, h, openShare(w, m), m)
+    const b = t + h
+    const k = 0.5
+    const T = pt => num(E - pt[0] + k) + " " + num(t + pt[1] + k)
+    const B = pt => num(E - pt[0] + k) + " " + num(b - pt[1] - k)
+    return "M " + T(e[0])
+         + " C " + T(e[1]) + " " + T(e[2]) + " " + T(e[3])
+         + " L " + T(e[4])
+         + " C " + T(e[5]) + " " + T(e[6]) + " " + T(e[7])
+         + " L " + B(e[7])
+         + " C " + B(e[6]) + " " + B(e[5]) + " " + B(e[4])
+         + " L " + B(e[3])
+         + " C " + B(e[2]) + " " + B(e[1]) + " " + B(e[0])
+}
