@@ -27,11 +27,11 @@ function mix(a, b, t) {
 // lazygit option -> [Theme role, extra attributes]
 var THEME = [
     ["activeBorderColor", "accentLight", ["bold"]],
-    ["inactiveBorderColor", "bg2", []],
+    ["inactiveBorderColor", "line", []],
     ["searchingActiveBorderColor", "yellow", ["bold"]],
     ["optionsTextColor", "blue", []],
-    ["selectedLineBgColor", "bg1", []],
-    ["inactiveViewSelectedLineBgColor", "bg1", []],
+    ["selectedLineBgColor", "rowFill", []],
+    ["inactiveViewSelectedLineBgColor", "rowFill", []],
     ["cherryPickedCommitFgColor", "bg2", []],
     ["cherryPickedCommitBgColor", "aqua", []],
     ["markedBaseCommitFgColor", "bg2", []],
@@ -85,12 +85,12 @@ function deltaConf(colors, syntax) {
         `    line-numbers-minus-style = ${q(red)}`,
         `    line-numbers-plus-style = ${q(green)}`,
         `    line-numbers-zero-style = ${q(hex(colors, "gray"))}`,
-        `    line-numbers-left-style = ${q(hex(colors, "bg2"))}`,
-        `    line-numbers-right-style = ${q(hex(colors, "bg2"))}`,
+        `    line-numbers-left-style = ${q(hex(colors, "line"))}`,
+        `    line-numbers-right-style = ${q(hex(colors, "line"))}`,
         `    file-style = bold ${q(hex(colors, "accentLight"))}`,
         "    file-decoration-style = none",
         `    hunk-header-style = file line-number syntax`,
-        `    hunk-header-decoration-style = ${q(hex(colors, "bg2"))} box`
+        `    hunk-header-decoration-style = ${q(hex(colors, "line"))} box`
     ]
     return lines.join("\n") + "\n"
 }

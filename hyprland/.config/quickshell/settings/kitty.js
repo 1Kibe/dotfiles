@@ -5,7 +5,7 @@
 // shell (state/SettingsApply) and by the tests.
 
 // Kitty key -> Theme role (color0-7: the theme's dark tones; kitty.conf
-// keeps today's as the fallback)
+// keeps today's as the fallback; highlight is bg2 without the OLED material)
 var ROLES = [
     ["color0", "ansi0"],
     ["color1", "ansi1"],
@@ -19,7 +19,7 @@ var ROLES = [
     ["foreground", "fg"],
     ["cursor", "fg"],
     ["cursor_text_color", "bgHard"],
-    ["selection_background", "bg2"],
+    ["selection_background", "highlight"],
     ["color8", "gray"],
     ["color9", "red"],
     ["color10", "green"],

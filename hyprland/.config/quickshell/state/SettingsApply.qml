@@ -703,7 +703,7 @@ Singleton {
         // (a color that does not pass keeps the file as it was)
         try {
             kittyWanted = Kitty.colorsConf({
-                bgHard: Theme.bgHard, fg: Theme.fg, bg2: Theme.bg2, gray: Theme.gray, red: Theme.red,
+                bgHard: Theme.bgHard, fg: Theme.fg, bg2: Theme.bg2, highlight: Theme.highlight, gray: Theme.gray, red: Theme.red,
                 green: Theme.green, yellow: Theme.yellow, blue: Theme.blue, purple: Theme.purple, aqua: Theme.aqua,
                 orange: Theme.orange, accentLight: Theme.accentLight,
                 ansi0: Theme.ansi0, ansi1: Theme.ansi1, ansi2: Theme.ansi2, ansi3: Theme.ansi3, ansi4: Theme.ansi4,
@@ -787,7 +787,8 @@ Singleton {
         // (a color that does not pass keeps the file as it was)
         try {
             btopWanted = Btop.themeText({
-                bgHard: Theme.bgHard, bg1: Theme.bg1, bg2: Theme.bg2, fg: Theme.fg, fg4: Theme.fg4, gray: Theme.gray,
+                bgHard: Theme.bgHard, bg1: Theme.bg1, bg2: Theme.bg2, line: Theme.line, highlight: Theme.highlight,
+                fg: Theme.fg, fg4: Theme.fg4, gray: Theme.gray,
                 red: Theme.red, green: Theme.green, yellow: Theme.yellow, orange: Theme.orange, blue: Theme.blue,
                 purple: Theme.purple, aqua: Theme.aqua, accentLight: Theme.accentLight
             })
@@ -852,6 +853,7 @@ Singleton {
     function applyLazygit() {
         const colors = {
             bgHard: String(Theme.bgHard), bg1: String(Theme.bg1), bg2: String(Theme.bg2), fg: String(Theme.fg),
+            line: String(Theme.line), rowFill: String(Theme.rowFill),
             gray: String(Theme.gray), red: String(Theme.red), green: String(Theme.green), yellow: String(Theme.yellow),
             blue: String(Theme.blue), aqua: String(Theme.aqua), accentLight: String(Theme.accentLight)
         }
