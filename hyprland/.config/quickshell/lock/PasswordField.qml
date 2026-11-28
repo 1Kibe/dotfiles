@@ -257,7 +257,7 @@ Column {
             : root.error === "unknown" ? "Não foi possível verificar a senha"
             : ""
         readonly property color base: root.error === "tooMany" ? Theme.yellow : Theme.red
-        readonly property var ink: root.alertInk(base, message)
+        readonly property var ink: { message.x; message.y; message.width; message.height; return root.alertInk(base, message) }
         color: ink ? ink.text : base
         haloColor: ink ? ink.halo : Theme.bgHard
         haloAlpha: ink ? ink.alpha : 0
@@ -270,7 +270,7 @@ Column {
         anchors.horizontalCenter: parent.horizontalCenter
         visible: root.capsLock
         text: "󰌎  Caps Lock ligado"
-        readonly property var ink: root.alertInk(Theme.yellow, caps)
+        readonly property var ink: { caps.x; caps.y; caps.width; return root.alertInk(Theme.yellow, caps) }
         color: ink ? ink.text : Theme.yellow
         haloColor: ink ? ink.halo : Theme.bgHard
         haloAlpha: ink ? ink.alpha : 0

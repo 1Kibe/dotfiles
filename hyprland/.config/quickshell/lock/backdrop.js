@@ -4,8 +4,7 @@
 // picture: the flavor's lightest or darkest tone, whichever reads better
 // over the picture behind it (its darkest and lightest tones, `range`), and
 // when neither reaches 4.5, a halo in the other tone glued to the letters,
-// as faint as it can be. Plain JS: lock/Backdrop reads the picture, the
-// tests call it too.
+// as faint as it can be. Plain JS: lock/Backdrop reads the picture.
 
 var LEAST = 4.5
 

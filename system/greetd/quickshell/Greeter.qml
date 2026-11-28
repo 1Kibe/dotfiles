@@ -55,8 +55,7 @@ FloatingWindow {
         Backdrop {
             id: backdrop
             anchors.fill: parent
-            source: GreeterState.picture
-            shown: background.shown
+            target: background
             veil: Theme.loginVeil
         }
         LockBackground {
@@ -265,7 +264,7 @@ FloatingWindow {
             BigClock {
                 id: bigClock
                 anchors.horizontalCenter: parent.horizontalCenter
-                ink: { backdrop.lums; backdrop.failed; screen.width; screen.height; return screen.inkFor(bigClock) }
+                ink: { backdrop.lums; backdrop.failed; screen.width; screen.height; bigClock.x; bigClock.y; bigClock.width; GreeterState.userIndex; return screen.inkFor(bigClock) }
             }
 
             Column {
@@ -283,7 +282,7 @@ FloatingWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: parent.many
                         text: "\u{f0141}"
-                        readonly property var ink: { backdrop.lums; backdrop.failed; screen.width; screen.height; return screen.inkFor(chevronLeft) }
+                        readonly property var ink: { backdrop.lums; backdrop.failed; screen.width; screen.height; chevronLeft.x; chevronLeft.y; chevronLeft.width; GreeterState.userIndex; return screen.inkFor(chevronLeft) }
                         color: ink ? ink.text : Theme.fg4
                         haloColor: ink ? ink.halo : Theme.bgHard
                         haloAlpha: ink ? ink.alpha : 0
@@ -403,7 +402,7 @@ FloatingWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: parent.many
                         text: "\u{f0142}"
-                        readonly property var ink: { backdrop.lums; backdrop.failed; screen.width; screen.height; return screen.inkFor(chevronRight) }
+                        readonly property var ink: { backdrop.lums; backdrop.failed; screen.width; screen.height; chevronRight.x; chevronRight.y; chevronRight.width; GreeterState.userIndex; return screen.inkFor(chevronRight) }
                         color: ink ? ink.text : Theme.fg4
                         haloColor: ink ? ink.halo : Theme.bgHard
                         haloAlpha: ink ? ink.alpha : 0
@@ -423,7 +422,7 @@ FloatingWindow {
                 Row {
                     id: nameRow
                     anchors.horizontalCenter: parent.horizontalCenter
-                    readonly property var ink: { backdrop.lums; backdrop.failed; screen.width; screen.height; return screen.inkFor(nameRow) }
+                    readonly property var ink: { backdrop.lums; backdrop.failed; screen.width; screen.height; nameRow.x; nameRow.y; nameRow.width; GreeterState.userIndex; return screen.inkFor(nameRow) }
 
                     HaloText {
                         anchors.bottom: parent.bottom
@@ -452,7 +451,7 @@ FloatingWindow {
                     anchors.horizontalCenter: parent.horizontalCenter
                     visible: GreeterState.users.length > 1
                     text: "← → troca de usuário"
-                    readonly property var ink: { backdrop.lums; backdrop.failed; screen.width; screen.height; return screen.inkFor(switchHint) }
+                    readonly property var ink: { backdrop.lums; backdrop.failed; screen.width; screen.height; switchHint.x; switchHint.y; switchHint.width; GreeterState.userIndex; return screen.inkFor(switchHint) }
                     color: ink ? ink.text : Theme.fg4
                     haloColor: ink ? ink.halo : Theme.bgHard
                     haloAlpha: ink ? ink.alpha : 0

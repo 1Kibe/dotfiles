@@ -66,8 +66,7 @@ Scope {
                 Backdrop {
                     id: backdrop
                     anchors.fill: parent
-                    source: BackgroundStore.picture
-                    shown: background.shown
+                    target: background
                 }
                 LockBackground {
                     id: background
@@ -122,7 +121,7 @@ Scope {
                         id: bigClock
                         anchors.horizontalCenter: parent.horizontalCenter
                         // (again when the picture is read or the screen changes)
-                        ink: { backdrop.lums; backdrop.failed; content.width; content.height; return content.inkFor(bigClock) }
+                        ink: { backdrop.lums; backdrop.failed; content.width; content.height; bigClock.x; bigClock.y; bigClock.width; return content.inkFor(bigClock) }
                     }
 
                     Column {
@@ -134,7 +133,7 @@ Scope {
                             anchors.horizontalCenter: parent.horizontalCenter
                             name: LockState.displayName
                             photo: LockState.photo
-                            ink: { backdrop.lums; backdrop.failed; content.width; content.height; return content.inkFor(userCard) }
+                            ink: { backdrop.lums; backdrop.failed; content.width; content.height; userCard.x; userCard.y; userCard.width; return content.inkFor(userCard) }
                         }
 
                         PasswordField {

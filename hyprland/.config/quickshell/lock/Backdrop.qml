@@ -3,21 +3,19 @@ import qs.theme
 import "backdrop.js" as Ink
 
 // What the lock and login screens' picture looks like behind each text, on
-// this monitor: the same picture as lock/LockBackground, cropped the same
-// way (PreserveAspectCrop), drawn into a small copy (Theme.lockProbeColumns
-// wide) and read once it shows. `range(item)`: the darkest and lightest tones behind
-// an item, or null while not read. Nothing of what it reads is logged or
-// written anywhere. A picture that fails to load or to draw within 2 s:
-// `failed`, and the screens use the safe ink (light text, full dark halo).
-// Put it under LockBackground (it is drawn, covered by the picture).
+// this monitor: lock/LockBackground (`target`) as it is on the screen,
+// grabbed small (Theme.lockProbeColumns wide: the file is never opened or
+// decoded again here) and read once it shows. `range(item)`: the darkest
+// and lightest tones behind an item, or null while not read. Nothing of
+// what it reads is logged or written anywhere. A grab that does not come
+// within 2 s: `failed`, and the screens use the safe ink (light text, full
+// dark halo); a later grab clears it.
 Item {
     id: root
 
-    // Absolute path of the PNG, the same as LockBackground's; "" = none
-    property string source: ""
-    // LockBackground has the picture on the screen: only then is the file
-    // read here (a missing or broken file is never opened twice)
-    property bool shown: false
+    // The LockBackground to read (its picture shown: `target.shown`)
+    property Item target: null
+    readonly property bool shown: target !== null && target.shown === true
     // A veil drawn over the picture on that screen (the login screen's), its
     // alpha in the color: read as the screen shows it
     property color veil: "transparent"
@@ -26,58 +24,69 @@ Item {
     property var lums: null
     readonly property bool ready: lums !== null
     readonly property int cols: Theme.lockProbeColumns
-    readonly property int rows: Math.max(1, Math.round(cols * height / Math.max(1, width)))
+    // (no size yet: nothing to read)
+    readonly property int rows: width > 0 && height > 0 ? Math.max(1, Math.round(cols * height / width)) : 0
+    // The grab being read (its url, only in memory)
+    property string grabbed: ""
 
-    readonly property string url: shown && source !== "" ? `file://${source}` : ""
-    onUrlChanged: {
-        lums = null
-        failed = false
-        if (url !== "")
-            canvas.loadImage(url)
-    }
-    onWidthChanged: canvas.requestPaint()
-    onHeightChanged: canvas.requestPaint()
+    onShownChanged: read()
+    onRowsChanged: read()
     onVeilChanged: canvas.requestPaint()
+
+    // A fresh grab of what the target shows, small
+    function read() {
+        lums = null
+        if (!shown || rows <= 0)
+            return
+        failed = false
+        limit.restart()
+        const size = Qt.size(cols, rows)
+        // (after the picture's first frame: its pixels are on the screen)
+        Qt.callLater(() => {
+            if (!root.shown || root.target === null)
+                return
+            root.target.grabToImage(result => {
+                if (root.grabbed !== "")
+                    canvas.unloadImage(root.grabbed)
+                root.grabbed = result.url
+                canvas.loadImage(result.url)
+                // (a grab is in memory: loaded at once, no imageLoaded signal)
+                if (canvas.isImageLoaded(result.url))
+                    canvas.requestPaint()
+            }, size)
+        })
+    }
 
     Canvas {
         id: canvas
-        width: root.cols
+        width: root.rows > 0 ? root.cols : 0
         height: root.rows
         renderStrategy: Canvas.Immediate
         onImageLoaded: requestPaint()
-        Component.onCompleted: {
-            if (root.url !== "")
-                loadImage(root.url)
-        }
         onPaint: {
-            if (root.url === "" || !isImageLoaded(root.url) || root.width <= 0 || root.height <= 0)
+            if (root.grabbed === "" || !isImageLoaded(root.grabbed) || width <= 0 || height <= 0)
                 return
             const ctx = getContext("2d")
-            // (the canvas's own copy of the file: its size, then the part of
-            // it this screen shows, cropped to fill)
-            const full = ctx.createImageData(root.url)
-            const iw = full ? full.width : 0, ih = full ? full.height : 0
-            if (iw <= 0 || ih <= 0) {
-                root.failed = true
-                return
-            }
-            const scale = Math.max(root.width / iw, root.height / ih)
-            const sw = root.width / scale, sh = root.height / scale
             ctx.clearRect(0, 0, width, height)
-            ctx.drawImage(root.url, (iw - sw) / 2, (ih - sh) / 2, sw, sh, 0, 0, width, height)
+            ctx.drawImage(root.grabbed, 0, 0, width, height)
             const data = ctx.getImageData(0, 0, width, height).data
             const out = new Array(width * height)
             const va = root.veil.a, v = [root.veil.r * 255, root.veil.g * 255, root.veil.b * 255]
             for (let i = 0; i < out.length; i++)
                 out[i] = Ink.luminanceRgb([0, 1, 2].map(k => data[i * 4 + k] * (1 - va) + v[k] * va))
+            limit.stop()
+            root.failed = false
             root.lums = out
         }
     }
 
     Timer {
+        id: limit
         interval: 2000
-        running: root.url !== "" && !root.ready && !root.failed
-        onTriggered: root.failed = true
+        onTriggered: {
+            if (!root.ready)
+                root.failed = true
+        }
     }
 
     // A plain color as the screen shows it (under the veil): the range of a
@@ -90,7 +99,7 @@ Item {
     // The darkest and lightest tones behind `item` (in this item's
     // coordinates, the screen); null while not read
     function range(item) {
-        if (!ready || item === null || item.width <= 0 || item.height <= 0)
+        if (!ready || rows <= 0 || item === null || item.width <= 0 || item.height <= 0)
             return null
         const p = item.mapToItem(root, 0, 0)
         const fx = cols / width, fy = rows / height
