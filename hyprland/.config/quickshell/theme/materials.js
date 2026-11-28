@@ -149,7 +149,9 @@ function applyMaterial(resolved, material) {
         return null
     if (material !== "oled")
         return plain(resolved, { id: "solid", active: false, reason: "" })
-    if (resolved.escuro !== true)
+    // (light only when it says so: the rest of the shell takes a theme without
+    // the key as dark, Theme.dark = escuro !== false)
+    if (resolved.escuro === false)
         return plain(resolved, { id: "oled", active: false, reason: "claro" })
     return oled(resolved)
 }
