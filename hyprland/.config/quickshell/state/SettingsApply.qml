@@ -234,6 +234,7 @@ Singleton {
         if (text === hyprWanted)
             return
         hyprWanted = text
+        hyprPending = true
         hyprTimer.restart()
     }
 
@@ -298,6 +299,27 @@ Singleton {
     // nothing is written or reloaded: the unlock writes what is waiting.
     // The folder is the repo's (stow); the file is in its .gitignore.
     property string hyprWanted: ""
+    // A new Hyprland text is wanted and not yet saved (or refused); hyprQuiet: it
+    // has been saved for 150 ms, the time Hyprland takes to read it and repaint
+    // (SwapState waits for it when a change turns the OLED material on or off)
+    property bool hyprPending: false
+    property bool hyprQuiet: true
+    onHyprPendingChanged: {
+        hyprQuiet = false
+        if (!hyprPending)
+            hyprQuietTimer.restart()
+        else
+            hyprQuietTimer.stop()
+    }
+    Timer {
+        id: hyprQuietTimer
+        interval: 150
+        onTriggered: root.hyprQuiet = true
+    }
+    // While a frozen frame covers the screen the file is written at once, so the
+    // shadows, the windows' opacity and the borders change under the frame and
+    // not after it leaves; otherwise the slider's debounce
+    readonly property int hyprDelay: SwapState.covering ? 0 : 500
     property bool hyprLoaded: false
     readonly property bool locked: LockState.locked || LockState.wanted
     onLockedChanged: {
@@ -317,14 +339,16 @@ Singleton {
     }
     Timer {
         id: hyprTimer
-        interval: 500
+        interval: root.hyprDelay
         onTriggered: root.writeHypr()
     }
     function writeHypr() {
         if (!hyprLoaded || hyprWanted === "" || locked)
             return
-        if (hyprView.text() === hyprWanted)
+        if (hyprView.text() === hyprWanted) {
+            hyprPending = false
             return
+        }
         // The write follows a link: the file must be missing or a plain file
         // (settings/serialize.js writeCheck), else nothing is written
         if (hyprStat.running) {
@@ -352,8 +376,10 @@ Singleton {
             }
         }
         onExited: (code, status) => {
-            if (timedOut || status !== 0 || !Serialize.mayWrite(code))
+            if (timedOut || status !== 0 || !Serialize.mayWrite(code)) {
+                root.hyprPending = false
                 root.failed("accent", "O arquivo de configurações do Hyprland é um link ou não pôde ser conferido: nada foi gravado")
+            }
             else if (hyprView.text() !== root.hyprWanted && !root.locked)
                 hyprView.setText(root.hyprWanted)
             if (root.hyprStatAgain) {
@@ -383,8 +409,14 @@ Singleton {
             root.hyprLoaded = true
             root.writeHypr()
         }
-        onSaved: Quickshell.execDetached(["hyprctl", "reload"])
-        onSaveFailed: root.failed("accent", "Não deu para salvar a configuração do Hyprland")
+        onSaved: {
+            root.hyprPending = false
+            Quickshell.execDetached(["hyprctl", "reload"])
+        }
+        onSaveFailed: {
+            root.hyprPending = false
+            root.failed("accent", "Não deu para salvar a configuração do Hyprland")
+        }
     }
 
     // ── Gestos (settings/gestures.js) ──
