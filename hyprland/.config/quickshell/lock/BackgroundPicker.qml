@@ -121,6 +121,8 @@ PanelWindow {
         height: Math.min(Theme.pickerHeight, root.height - 40)
         radius: Theme.stripRadius
         color: Theme.stripFill
+        border.width: Theme.panelLineWidth
+        border.color: Theme.line
 
         // Clicks on the card do not reach the dim area below
         MouseArea {

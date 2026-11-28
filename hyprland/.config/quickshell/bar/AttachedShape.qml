@@ -121,6 +121,33 @@ Item {
                  : `L ${il} ${j} `
         return d + "Z"
     }
+    // The exposed edge of the shape as an open path, for the thin border of the
+    // OLED material: the body without the seam where it meets the bar (the first
+    // side of the closed outline), so no line crosses the junction. Nothing while
+    // the body is not visible. A strip's left side is the screen's edge: left out.
+    // Half a pixel inside the body: a 1 px line centered on the fill's edge would
+    // spread over two pixels at half its color
+    readonly property string line: {
+        if (visibleHeight < 1)
+            return ""
+        const s = smoothing
+        const j = junctionY
+        const h = visibleHeight - 0.5
+        const xl = bodyX + 0.5
+        const xr = bodyX + bodyWidth - 0.5
+        const fl = (flareLeft && !hasStrip) ? flare : 0
+        const fr = flareRight ? flare : 0
+        const bl = roundBottomLeft ? bottomRadius : 0
+        const br = roundBottomRight ? bottomRadius : 0
+        // from the far end of the right concave corner, on the bar's edge, down and round
+        let d = Corners.corner(xr, j, -1, 0, 0, 1, fr, s).replace(/^L /, "M ")
+        d += Corners.corner(xr, j + h, 0, 1, -1, 0, br, s)
+        d += Corners.corner(xl, j + h, -1, 0, 0, -1, bl, s)
+        // up the left side to the end of the left concave corner
+        if (!hasStrip)
+            d += Corners.corner(xl, j, 0, -1, -1, 0, fl, s)
+        return d
+    }
 
     Shape {
         id: shape
@@ -138,6 +165,14 @@ Item {
             fillColor: root.fill
             strokeWidth: -1
             PathSvg { path: root.outline }
+        }
+        ShapePath {
+            fillColor: "transparent"
+            strokeColor: Theme.line
+            strokeWidth: Theme.panelLineWidth > 0 ? Theme.panelLineWidth : -1
+            capStyle: ShapePath.FlatCap
+            joinStyle: ShapePath.RoundJoin
+            PathSvg { path: root.line }
         }
     }
 }

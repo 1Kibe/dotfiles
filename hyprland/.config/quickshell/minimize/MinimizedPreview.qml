@@ -26,6 +26,8 @@ Rectangle {
     height: Theme.previewHeight
     radius: Theme.radius
     color: Theme.stripFill
+    border.width: Theme.panelLineWidth
+    border.color: Theme.line
     clip: true
     opacity: entry ? 1 : 0
     scale: entry || Theme.reduceMotion ? 1 : Theme.previewScale

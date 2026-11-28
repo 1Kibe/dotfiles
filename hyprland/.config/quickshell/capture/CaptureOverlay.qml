@@ -601,6 +601,8 @@ Scope {
                         height: sizeText.implicitHeight + 6
                         radius: 6
                         color: Theme.stripFill
+                        border.width: Theme.panelLineWidth
+                        border.color: Theme.line
 
                         Text {
                             id: sizeText
@@ -639,6 +641,8 @@ Scope {
                         height: annotateHint.implicitHeight + 8
                         radius: height / 2
                         color: Theme.stripFill
+                        border.width: Theme.panelLineWidth
+                        border.color: Theme.line
                         visible: annotatePanel.visible && annotate.hint !== ""
                         opacity: annotatePanel.progress
 

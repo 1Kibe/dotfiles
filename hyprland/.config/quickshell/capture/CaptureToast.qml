@@ -59,6 +59,8 @@ PanelWindow {
         height: Theme.captureButtonHeight + 10
         radius: height / 2
         color: Theme.stripFill
+        border.width: Theme.panelLineWidth
+        border.color: Theme.line
         opacity: root.shown ? 1 : 0
         Behavior on opacity {
             NumberAnimation { id: fade; duration: root.shown ? Theme.animNormal : Theme.animFast }

@@ -65,6 +65,8 @@ PopupWindow {
             anchors.fill: parent
             radius: Theme.radius
             color: Theme.barFill
+            border.width: Theme.panelLineWidth
+            border.color: Theme.line
         }
 
         Text {

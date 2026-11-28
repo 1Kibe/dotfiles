@@ -31,8 +31,9 @@ Shape {
     preferredRendererType: Shape.CurveRenderer
 
     ShapePath {
-        strokeWidth: 0
-        strokeColor: "transparent"
+        // (the thin border of the OLED material only once it is open)
+        strokeWidth: root.open >= 0.5 && Theme.panelLineWidth > 0 ? Theme.panelLineWidth : -1
+        strokeColor: Theme.line
         fillColor: root.fillColor
         PathSvg {
             path: Curve.path(root.edge, root.bodyTop, root.bodyHeight, root.bodyWidth, root.m)

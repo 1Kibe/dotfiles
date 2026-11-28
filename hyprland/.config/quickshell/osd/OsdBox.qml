@@ -24,6 +24,8 @@ Item {
         height: Theme.osdSize
         radius: Theme.osdRadius
         color: Theme.stripFill
+        border.width: Theme.panelLineWidth
+        border.color: Theme.line
         opacity: root.shown ? 1 : 0
         scale: root.shown || Theme.reduceMotion ? 1 : 0.92
         // Locked: gone at once, so nothing is left fading to show on unlock
