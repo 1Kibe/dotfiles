@@ -577,8 +577,22 @@ dele. O tema vale para o shell, o Hyprland (as bordas), o GTK, o Kitty, o btop, 
   fora do repo.
 - **Gerar os temas do repo:** os arquivos de `themes/` saem do `tools/gerar-temas.py` (rodado da raiz do repo); ele confere
   os contrastes de cada sabor e lista os tons que escureceu.
+- **Material OLED:** em Tema e cores → **Material**, Sólido (o de sempre) ou OLED; o Vidro vem depois. O OLED só vale num
+  sabor escuro: num claro, a escolha fica guardada e a página avisa que ele não está em uso. Com ele, os fundos ficam pretos
+  e quase pretos, com degraus no tom do tema, e a barra e os painéis ficam opacos e sem desfoque. Em Superfícies e cursor, as
+  duas linhas aparecem travadas, e o valor escolhido volta quando o OLED sai. No Hyprland, as janelas perdem a sombra, a
+  inativa fica opaca e a borda inativa fica mais escura. Os painéis ganham uma borda fina de 1 px no lugar da sombra; a barra
+  fica sem.
+  - **Fora do shell**, mudam o Kitty, o btop, o lazygit, o delta, o Rofi, o mpv, o swayimg e o GTK. O shell grava
+    `~/.config/gtk-3.0/gtk.css` e `~/.config/gtk-4.0/gtk.css` só quando eles não existem ou são dele, e nunca mexe num
+    `gtk.css` seu (a página avisa quando acha um). Apps GTK já abertos só mudam quando reabertos. O `gtk-3.0` é o mesmo da
+    sessão XFCE, então os apps GTK3 de lá também ficam pretos enquanto o OLED estiver ligado.
+  - **Não mudam** a tela de login e o `hyprlock.conf` (seguem Gruvbox), o destaque e o papel de parede.
+  - O material entra no perfil e no editor de tema: a prévia mostra o material escolhido, e "Salvar e aplicar" leva ele
+    junto.
+  - Proteção contra burn-in fica de fora até confirmar que a tela é OLED.
 
-Em Configurações → **Perfis**, um perfil guarda o visual inteiro: tema, sabor, destaque, transparência e desfoque da barra,
+Em Configurações → **Perfis**, um perfil guarda o visual inteiro: tema, sabor, destaque, material, transparência e desfoque da barra,
 cantos, cursor, fontes, tamanho do texto, velocidade das animações e o papel de parede (com uma cópia da imagem). O Padrão
 é o do repo e não muda. Cabem 24 perfis.
 

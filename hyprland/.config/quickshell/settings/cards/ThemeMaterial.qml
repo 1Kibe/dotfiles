@@ -3,7 +3,7 @@ import qs.theme
 import qs.state
 import "../ui"
 
-// Configurações → Temas → Material: Sólido, OLED (Vidro vem depois). The change
+// Configurações → Temas → Material: Sólido, OLED (the glass one comes later). The change
 // goes through the same frozen-frame swap as the flavor; nothing changes with
 // the screen locked. A choice of OLED in a light flavor stays stored and says
 // it is not in use; a gtk.css of the user's own, which the shell never
