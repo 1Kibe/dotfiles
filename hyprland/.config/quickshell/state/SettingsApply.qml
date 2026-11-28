@@ -16,6 +16,7 @@ import "../settings/mpv.js" as Mpv
 import "../settings/swayimg.js" as Swayimg
 import "../settings/input.js" as Input
 import "../settings/lazygit.js" as Lazygit
+import "../settings/gtkcss.js" as Gtkcss
 import "../settings/gestures.js" as Gestures
 import "../settings/validate.js" as Validate
 import "../settings/gitwrite.js" as GitWrite
@@ -173,6 +174,7 @@ Singleton {
             writeTheme(colors)
             oledIdle = SettingsStore.get("material") === "oled" && colors.material.active !== true
             applyGtk(colors)
+            applyGtkCss(colors)
             // Kitty's, btop's, lazygit's and rofi's colors, the accent
             // among them: only from a theme read (before, they would get the
             // repo's default and then the chosen one; with no catalog at all
@@ -310,6 +312,7 @@ Singleton {
             writeSwayimg()
             applyCursor()
             applyGtk(themeColors(SettingsStore.values))
+            writeGtkCss()
         }
     }
     Timer {
@@ -1016,6 +1019,80 @@ Singleton {
                     root.gtkAgain = false
                     root.applyGtk(root.themeColors(SettingsStore.values))
                 }
+            }
+        }
+    }
+
+    // ── GTK's colors for the OLED material (settings/gtkcss.js) ──
+    // gtk-4.0/gtk.css and gtk-3.0/gtk.css under the config home, one after the
+    // other by a fixed script that checks the folder, never touches a file that is
+    // not the shell's own (gtkForeign says one was found) and writes only when the
+    // text changes. GTK reads them when an app opens: apps already open do not
+    // change. Never with the screen locked (written again at unlocking).
+    readonly property string gtkConfigHome: Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config"
+    property var gtkJobs: []
+    property int gtkIndex: 0
+    property string gtkText: ""
+    property bool gtkForeign: false
+    property bool gtkSawForeign: false
+    property bool gtkCssAgain: false
+    function applyGtkCss(colors) {
+        if (colors === null)
+            return
+        const active = colors.material.active === true
+        try {
+            const c = { bgHard: colors.roles.bgHard, bg1: colors.roles.bg1, fg: colors.roles.fg, line: colors.line }
+            gtkJobs = Gtkcss.FILES.map(f => ({ dir: `${gtkConfigHome}/${f.dir}`, rel: f.rel, active: active,
+                                               text: active ? Gtkcss.cssText(c, f.kind) : Gtkcss.markerOnly() }))
+        } catch (e) {
+            return
+        }
+        writeGtkCss()
+    }
+    function writeGtkCss() {
+        if (locked || gtkJobs.length === 0)
+            return
+        if (gtkCss.running) {
+            gtkCssAgain = true
+            return
+        }
+        gtkIndex = 0
+        gtkSawForeign = false
+        gtkRun()
+    }
+    function gtkRun() {
+        const job = gtkJobs[gtkIndex]
+        gtkText = job.text
+        gtkCss.command = ["sh", "-c", Gtkcss.SCRIPT, "sh", job.dir, Quickshell.shellPath("."), job.rel,
+                          job.active ? "1" : "0", Gtkcss.MARKER]
+        gtkCss.stdinEnabled = true
+        gtkCss.running = true
+    }
+    Process {
+        id: gtkCss
+        // The text goes in by stdin, never as an argument; its error output is
+        // dropped, never left for the log
+        stderr: StdioCollector {}
+        onRunningChanged: {
+            if (running) {
+                write(root.gtkText)
+                stdinEnabled = false
+            }
+        }
+        onExited: code => {
+            if (code === 20)
+                root.gtkSawForeign = true
+            else if (code !== 0 && code !== 21)
+                root.failed("material", "Não deu para gravar as cores do GTK")
+            if (root.gtkIndex + 1 < root.gtkJobs.length && !root.locked) {
+                root.gtkIndex += 1
+                root.gtkRun()
+                return
+            }
+            root.gtkForeign = root.gtkSawForeign
+            if (root.gtkCssAgain) {
+                root.gtkCssAgain = false
+                root.writeGtkCss()
             }
         }
     }

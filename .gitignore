@@ -80,6 +80,13 @@ common/.config/btop/themes/
 # with the temporary files of their atomic writes ──
 common/.config/lazygit/tema.yml*
 common/.config/lazygit/delta.gitconfig*
+# ── GTK: the colors the shell writes for the OLED material, with the
+# temporary files of their atomic writes (.gtk.css.XXXXXX; gtk-4.0 is a real
+# folder in the home, not in the repo) ──
+xfce/.config/gtk-3.0/gtk.css*
+xfce/.config/gtk-3.0/.gtk.css.*
+**/.config/gtk-4.0/gtk.css*
+**/.config/gtk-4.0/.gtk.css.*
 
 # ── git: the code accounts' files (written by the shell under
 # ~/.config/git, never in the repo), and the temporary files of their writes ──

@@ -1095,6 +1095,18 @@ unmask_hypr_applets() {
   done
 }
 
+# The folders of the GTK colors the shell writes for the OLED material
+# (gtk.css): real folders of the user's, made when missing. A folder stow
+# already linked (xfce's gtk-3.0) or that exists is left as it is.
+ensure_gtk_dirs() {
+  local d
+  for d in gtk-3.0 gtk-4.0; do
+    if [[ ! -e "${CONFIG_DST}/${d}" && ! -L "${CONFIG_DST}/${d}" ]]; then
+      mkdir -p "${CONFIG_DST}/${d}"
+    fi
+  done
+}
+
 # ── Printing and removable drives (Configurações → Dispositivos) ─────────────
 
 # A folder that exists, is not a link and is root's
@@ -1560,6 +1572,7 @@ main() {
     install_lock_pam
     install_battery_rule
     mask_hypr_applets
+    ensure_gtk_dirs
     check_notification_daemons
   fi
   if has_env xfce || has_env hyprland; then
