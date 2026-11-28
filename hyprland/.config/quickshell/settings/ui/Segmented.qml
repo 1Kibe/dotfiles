@@ -4,7 +4,8 @@ import qs.theme
 // A few options side by side, the chosen one lit ({ value, label } each).
 // The light slides from the old choice to the new one (Theme.animNormal);
 // with reduce motion it fades over instead, and with speed 0 it jumps.
-// Hover tints the others briefly (Theme.animFast).
+// Hover tints the others briefly (Theme.animFast). An option with soon: true
+// is shown dimmed and does nothing.
 Rectangle {
     id: root
 
@@ -60,11 +61,13 @@ Rectangle {
                 required property var modelData
                 required property int index
                 readonly property bool chosen: index === root.chosenIndex
+                readonly property bool soon: modelData.soon === true
+                opacity: soon ? 0.5 : 1
                 width: label.implicitWidth + 20
                 height: 24
                 radius: Math.max(0, Theme.radius - 2)
                 color: chosen && Theme.reduceMotion ? Theme.accent
-                     : !chosen && mouse.containsMouse ? Theme.bg2 : Theme.alpha(Theme.bg2, 0)
+                     : !chosen && !soon && mouse.containsMouse ? Theme.bg2 : Theme.alpha(Theme.bg2, 0)
                 Behavior on color {
                     ColorAnimation { duration: Theme.dur(Theme.animFast) }
                 }
@@ -84,9 +87,10 @@ Rectangle {
                 MouseArea {
                     id: mouse
                     anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.picked(option.modelData.value)
+                    enabled: !option.soon
+                    hoverEnabled: !option.soon
+                    cursorShape: option.soon ? Qt.ArrowCursor : Qt.PointingHandCursor
+                    onClicked: if (!option.soon) root.picked(option.modelData.value)
                 }
             }
         }

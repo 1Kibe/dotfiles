@@ -3,6 +3,7 @@ import qs.theme
 import qs.state
 import "../ui"
 import "../../theme/palettes.js" as Palettes
+import "../../theme/materials.js" as Materials
 
 // Configurações → Temas: one miniature per theme of the catalog, each in the
 // flavor chosen now (or its first one when it has not that one) and the
@@ -83,7 +84,8 @@ Item {
             ThemeThumb {
                 required property var modelData
                 width: Math.max(120, Math.floor((grid.width - (root.columns - 1) * grid.spacing) / root.columns))
-                colors: Palettes.resolve(modelData, root.flavorOf(modelData), root.accent)
+                colors: Materials.applyMaterial(Palettes.resolve(modelData, root.flavorOf(modelData), root.accent),
+                                                SettingsStore.values.material)
                 name: modelData.nome
                 own: ThemeCatalog.isOwn(modelData.id)
                 onEdit: {

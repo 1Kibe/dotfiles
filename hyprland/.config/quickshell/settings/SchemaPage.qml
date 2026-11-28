@@ -57,7 +57,7 @@ Flickable {
                                        "MonitorNotice", "MonitorLayout", "KeyboardLayout", "KeybindList", "DefaultApps",
                                        "Autostart", "AboutVersion", "AboutData", "GestureList",
                                        "DevicesPrinters", "DevicesDrives", "DevicesUsb",
-                                       "CodeProfiles", "CodeFolders", "CodeState", "ThemeGrid", "ThemeFlavors",
+                                       "CodeProfiles", "CodeFolders", "CodeState", "ThemeGrid", "ThemeFlavors", "ThemeMaterial",
                                        "ProfileCards"]
     // A card that needs something this machine does not have stays out
     // (the touchpad's: SystemLists.hasTouchpad). Hyprland tells nothing when
