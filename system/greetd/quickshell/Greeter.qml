@@ -56,6 +56,7 @@ FloatingWindow {
             id: backdrop
             anchors.fill: parent
             source: GreeterState.picture
+            shown: background.shown
             veil: Theme.loginVeil
         }
         LockBackground {

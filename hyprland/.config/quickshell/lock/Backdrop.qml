@@ -5,7 +5,7 @@ import "backdrop.js" as Ink
 // What the lock and login screens' picture looks like behind each text, on
 // this monitor: the same picture as lock/LockBackground, cropped the same
 // way (PreserveAspectCrop), drawn into a small copy (Theme.lockProbeColumns
-// wide) and read once. `range(item)`: the darkest and lightest tones behind
+// wide) and read once it shows. `range(item)`: the darkest and lightest tones behind
 // an item, or null while not read. Nothing of what it reads is logged or
 // written anywhere. A picture that fails to load or to draw within 2 s:
 // `failed`, and the screens use the safe ink (light text, full dark halo).
@@ -15,6 +15,9 @@ Item {
 
     // Absolute path of the PNG, the same as LockBackground's; "" = none
     property string source: ""
+    // LockBackground has the picture on the screen: only then is the file
+    // read here (a missing or broken file is never opened twice)
+    property bool shown: false
     // A veil drawn over the picture on that screen (the login screen's), its
     // alpha in the color: read as the screen shows it
     property color veil: "transparent"
@@ -25,7 +28,7 @@ Item {
     readonly property int cols: Theme.lockProbeColumns
     readonly property int rows: Math.max(1, Math.round(cols * height / Math.max(1, width)))
 
-    readonly property string url: source !== "" ? `file://${source}` : ""
+    readonly property string url: shown && source !== "" ? `file://${source}` : ""
     onUrlChanged: {
         lums = null
         failed = false
@@ -35,22 +38,6 @@ Item {
     onWidthChanged: canvas.requestPaint()
     onHeightChanged: canvas.requestPaint()
     onVeilChanged: canvas.requestPaint()
-
-    // (only for the picture's size: decoded small)
-    Image {
-        id: picture
-        visible: false
-        source: root.url
-        asynchronous: true
-        cache: false
-        sourceSize.width: root.cols * 4
-        onStatusChanged: {
-            if (status === Image.Ready)
-                canvas.requestPaint()
-            else if (status === Image.Error)
-                root.failed = true
-        }
-    }
 
     Canvas {
         id: canvas
@@ -63,7 +50,7 @@ Item {
                 loadImage(root.url)
         }
         onPaint: {
-            if (picture.status !== Image.Ready || !isImageLoaded(root.url) || root.width <= 0 || root.height <= 0)
+            if (root.url === "" || !isImageLoaded(root.url) || root.width <= 0 || root.height <= 0)
                 return
             const ctx = getContext("2d")
             // (the canvas's own copy of the file: its size, then the part of
@@ -89,7 +76,7 @@ Item {
 
     Timer {
         interval: 2000
-        running: root.source !== "" && !root.ready && !root.failed
+        running: root.url !== "" && !root.ready && !root.failed
         onTriggered: root.failed = true
     }
 

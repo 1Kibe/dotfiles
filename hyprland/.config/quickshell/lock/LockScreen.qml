@@ -67,6 +67,7 @@ Scope {
                     id: backdrop
                     anchors.fill: parent
                     source: BackgroundStore.picture
+                    shown: background.shown
                 }
                 LockBackground {
                     id: background
