@@ -47,6 +47,8 @@ function query(entries, text, limit) {
         return []
     const found = entries.filter(e => words.every(w => e.text.includes(w)))
     const score = e => words.filter(w => fold(e.label).includes(w)).length
-    found.sort((a, b) => score(b) - score(a))
+    // (a tie keeps the schema's order: the engine's sort is not stable)
+    const place = new Map(found.map((e, i) => [e, i]))
+    found.sort((a, b) => score(b) - score(a) || place.get(a) - place.get(b))
     return found.slice(0, limit || 8)
 }

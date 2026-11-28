@@ -2,6 +2,7 @@
   "accent": "padrao",
   "theme": "gruvbox",
   "flavor": "dark",
+  "material": "solid",
   "barOpacity": 0.85,
   "blur": true,
   "radius": 8,

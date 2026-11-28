@@ -40,6 +40,8 @@
 //   leave it
 // - codeprofiles / codefolders: JSON text of the code accounts' lists,
 //   checked by settings/gitaccounts.js
+// - forcedBy "oled" (any key): the material OLED holds the key off; forcedText
+//   is what the row says then
 //
 // A card: id, title; component (a special card, settings/cards/); strip (a
 // preview at the top of the page, no title or block); columns (the titles
@@ -75,7 +77,8 @@ var CARDS = {
     // chosen theme's flavors by their own names, the accent in its colors
     temas: [{ id: "grade", title: "Temas", component: "ThemeGrid" },
             { id: "sabor", title: "Sabor", component: "ThemeFlavors" },
-            { id: "destaque", title: "Destaque" }],
+            { id: "destaque", title: "Destaque" },
+            { id: "material", title: "Material", component: "ThemeMaterial" }],
     tema: [{ id: "preview", title: "Tema atual", component: "ThemePreview", strip: true },
            { id: "superficies", title: "Superfícies" }, { id: "cursor", title: "Cursor" }],
     papel: [{ id: "imagem", title: "Imagem", component: "WallpaperGallery" }, { id: "ajuste", title: "Ajuste" }],
@@ -272,11 +275,20 @@ var KEYS = {
               options: opts([["dark", "Escuro"], ["darkHard", "Escuro forte"], ["darkSoft", "Escuro suave"], ["light", "Claro"],
                              ["lightHard", "Claro forte"], ["lightSoft", "Claro suave"]]),
               syn: ["escuro", "claro"] },
+    // The material of the surfaces (Temas → Material): "solid" is what the shell
+    // always was, "oled" is theme/materials.js. "glass" is reserved for the glass
+    // module and is not a value yet. Part of a profile (palette + material)
+    material: { profile: true, def: "solid", type: "enum", page: "temas", card: "material", label: "Material",
+                options: opts([["solid", "Sólido"], ["oled", "OLED"]]),
+                syn: ["oled", "amoled", "preto", "fundo preto", "preto puro", "vidro", "transparência"] },
     // One for the bar and its panels: they are one shape
     barOpacity: { profile: true, def: 0.85, type: "real", min: 0.5, max: 1, step: 0.05, format: "percent", page: "tema",
                   card: "superficies", label: "Transparência da barra e dos painéis", desc: "100% é sólida",
+                  forcedBy: "oled",
+                  forcedText: "Fixa em 100% com o material OLED (Temas → Material). O valor escolhido volta quando ele sair.",
                   syn: ["opacidade", "transparente", "painel"] },
     blur: { profile: true, def: true, type: "bool", page: "tema", card: "superficies", label: "Desfoque atrás dos painéis",
+            forcedBy: "oled", forcedText: "Desligado com o material OLED: o fundo é preto sólido.",
             syn: ["blur", "vidro"] },
     radius: { profile: true, def: 8, type: "int", min: 0, max: 16, step: 1, unit: "px", page: "tema", card: "superficies",
               label: "Raio dos cantos", desc: "Janelas, barra e painéis", syn: ["arredondado", "cantos"] },
