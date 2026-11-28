@@ -57,8 +57,9 @@ function gtkLook(escuro) {
     return Object.assign({}, escuro === true ? GTK_DARK : GTK_LIGHT)
 }
 
-// surface (optional): the theme's { bg2, bgDeep }: the inactive border and
-// the desktop's color under the wallpaper; without it, look.lua's own
+// surface (optional): the theme's { bg2, bgDeep, oled }: the inactive border,
+// the desktop's color under the wallpaper, and whether the OLED material is
+// on (a strict true); without it, look.lua's own
 function hyprLua(v, pair, cursorOk, lua, surface) {
     if (!isHex(pair.accent) || !isHex(pair.light))
         throw new Error("appearance: cor inválida")
@@ -66,6 +67,10 @@ function hyprLua(v, pair, cursorOk, lua, surface) {
         throw new Error("appearance: cor inválida")
     if (!Number.isInteger(v.radius) || !Number.isInteger(v.cursorSize) || typeof v.blur !== "boolean")
         throw new Error("appearance: valor inválido")
+    // The OLED material: only a strict true turns it on. Opaque windows (no
+    // shadow, no see-through inactive ones) and no blur behind the bar nor
+    // behind Super+T's carousel: nothing to show through
+    const oled = surface != null && surface.oled === true
     const rgb = c => lua(`rgb(${c.slice(1).toLowerCase()})`)
     const size = lua(String(v.cursorSize))
     const lines = [
@@ -77,11 +82,15 @@ function hyprLua(v, pair, cursorOk, lua, surface) {
         `    col = { active_border = { colors = { ${rgb(pair.light)}, ${rgb(pair.accent)} }, angle = 45 }`
             + (surface !== undefined ? `, inactive_border = ${rgb(surface.bg2)}` : "") + " },",
         "  },",
-        `  decoration = { rounding = ${lua(v.radius)} },`,
+        oled
+            ? `  decoration = { rounding = ${lua(v.radius)}, inactive_opacity = ${lua(1)}, shadow = { enabled = ${lua(false)} } },`
+            : `  decoration = { rounding = ${lua(v.radius)} },`,
         ...(surface !== undefined ? [`  misc = { background_color = ${rgb(surface.bgDeep)} },`] : []),
         "})",
         "-- Glass behind the bar and its panels (rules.lua turns it on)",
-        `hl.layer_rule({ name = "settings-glass", match = { namespace = "^(quickshell-bar)$" }, blur = ${lua(v.blur === true)} })`
+        `hl.layer_rule({ name = "settings-glass", match = { namespace = "^(quickshell-bar)$" }, blur = ${lua(v.blur === true && !oled)} })`,
+        ...(oled ? ["-- Super+T's carousel: only its black veil with the OLED material (rules.lua blurs behind it)",
+                    `hl.layer_rule({ name = "settings-profiles-blur", match = { namespace = "^(quickshell-profiles)$" }, blur = ${lua(false)} })`] : [])
     ]
     if (cursorOk) {
         lines.push("-- Cursor, for the apps started from now on (the shell sets the running ones)",
