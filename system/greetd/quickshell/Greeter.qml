@@ -4,6 +4,7 @@ import qs.theme
 import qs.lock
 import qs.greeter
 import "lock/text.js" as Clean
+import "lock/backdrop.js" as Ink
 
 // The login screen, one window (cage shows it full screen on the last
 // monitor). Same look as the lock screen: the shared background with a
@@ -47,11 +48,34 @@ FloatingWindow {
     }
 
     Item {
+        id: screen
         anchors.fill: parent
 
+        // What the picture under the veil looks like behind each text
+        Backdrop {
+            id: backdrop
+            anchors.fill: parent
+            target: background
+            veil: Theme.loginVeil
+        }
         LockBackground {
+            id: background
             anchors.fill: parent
             source: GreeterState.picture
+        }
+        // What is behind a text: the picture under the veil where it
+        // shows (null while not read, or when the reading failed), else the
+        // plain color under the veil
+        function rangeOf(item) {
+            if (!background.shown)
+                return backdrop.rangeOver(background.plain)
+            return backdrop.failed ? null : backdrop.range(item)
+        }
+        // Each text in the flavor's tone that reads there (with a halo where
+        // neither does)
+        function inkFor(item) {
+            const tones = Ink.tones(String(Theme.text), String(Theme.bgHard))
+            return Ink.ink(tones.light, tones.dark, rangeOf(item))
         }
 
         Rectangle {
@@ -76,7 +100,8 @@ FloatingWindow {
             width: sessionRow.implicitWidth + 24
             height: sessionRow.implicitHeight + 12
             radius: Theme.pillRadius
-            color: sessionMouse.containsMouse ? Theme.loginHighlight : Theme.loginPill
+            // (the hover over the pill, never instead of it: it stays solid)
+            color: sessionMouse.containsMouse ? Qt.tint(Theme.loginPill, Theme.loginHighlight) : Theme.loginPill
             visible: GreeterState.sessions.length > 0
 
             Row {
@@ -237,7 +262,9 @@ FloatingWindow {
             spacing: 36
 
             BigClock {
+                id: bigClock
                 anchors.horizontalCenter: parent.horizontalCenter
+                ink: { backdrop.lums; backdrop.failed; screen.width; screen.height; bigClock.x; bigClock.y; bigClock.width; GreeterState.userIndex; return screen.inkFor(bigClock) }
             }
 
             Column {
@@ -250,11 +277,15 @@ FloatingWindow {
                     spacing: Theme.loginChevronGap
                     readonly property bool many: GreeterState.users.length > 1
 
-                    Text {
+                    HaloText {
+                        id: chevronLeft
                         anchors.verticalCenter: parent.verticalCenter
                         visible: parent.many
                         text: "\u{f0141}"
-                        color: Theme.fg4
+                        readonly property var ink: { backdrop.lums; backdrop.failed; screen.width; screen.height; chevronLeft.x; chevronLeft.y; chevronLeft.width; GreeterState.userIndex; return screen.inkFor(chevronLeft) }
+                        color: ink ? ink.text : Theme.fg4
+                        haloColor: ink ? ink.halo : Theme.bgHard
+                        haloAlpha: ink ? ink.alpha : 0
                         font.family: Theme.font
                         font.pixelSize: Theme.loginChevron
 
@@ -366,11 +397,15 @@ FloatingWindow {
                         }
                     }
 
-                    Text {
+                    HaloText {
+                        id: chevronRight
                         anchors.verticalCenter: parent.verticalCenter
                         visible: parent.many
                         text: "\u{f0142}"
-                        color: Theme.fg4
+                        readonly property var ink: { backdrop.lums; backdrop.failed; screen.width; screen.height; chevronRight.x; chevronRight.y; chevronRight.width; GreeterState.userIndex; return screen.inkFor(chevronRight) }
+                        color: ink ? ink.text : Theme.fg4
+                        haloColor: ink ? ink.halo : Theme.bgHard
+                        haloAlpha: ink ? ink.alpha : 0
                         font.family: Theme.font
                         font.pixelSize: Theme.loginChevron
 
@@ -385,31 +420,41 @@ FloatingWindow {
 
                 // "Usuário · 1 de 2"
                 Row {
+                    id: nameRow
                     anchors.horizontalCenter: parent.horizontalCenter
+                    readonly property var ink: { backdrop.lums; backdrop.failed; screen.width; screen.height; nameRow.x; nameRow.y; nameRow.width; GreeterState.userIndex; return screen.inkFor(nameRow) }
 
-                    Text {
-                        anchors.baseline: count.baseline
+                    HaloText {
+                        anchors.bottom: parent.bottom
                         text: GreeterState.current ? Clean.clean(GreeterState.current.display, 60) : ""
-                        textFormat: Text.PlainText
-                        color: Theme.fg
+                        color: nameRow.ink ? nameRow.ink.text : Theme.fg
+                        haloColor: nameRow.ink ? nameRow.ink.halo : Theme.bgHard
+                        haloAlpha: nameRow.ink ? nameRow.ink.alpha : 0
                         font.family: Theme.font
                         font.pixelSize: Theme.loginNameText
                     }
-                    Text {
+                    HaloText {
                         id: count
+                        anchors.bottom: parent.bottom
                         visible: GreeterState.users.length > 1
                         text: ` · ${GreeterState.userIndex + 1} de ${GreeterState.users.length}`
-                        color: Theme.fg4
+                        color: nameRow.ink ? nameRow.ink.text : Theme.fg4
+                        haloColor: nameRow.ink ? nameRow.ink.halo : Theme.bgHard
+                        haloAlpha: nameRow.ink ? nameRow.ink.alpha : 0
                         font.family: Theme.font
                         font.pixelSize: Theme.loginSmallText
                     }
                 }
 
-                Text {
+                HaloText {
+                    id: switchHint
                     anchors.horizontalCenter: parent.horizontalCenter
                     visible: GreeterState.users.length > 1
                     text: "← → troca de usuário"
-                    color: Theme.fg4
+                    readonly property var ink: { backdrop.lums; backdrop.failed; screen.width; screen.height; switchHint.x; switchHint.y; switchHint.width; GreeterState.userIndex; return screen.inkFor(switchHint) }
+                    color: ink ? ink.text : Theme.fg4
+                    haloColor: ink ? ink.halo : Theme.bgHard
+                    haloAlpha: ink ? ink.alpha : 0
                     font.family: Theme.font
                     font.pixelSize: Theme.loginHintText
                 }
@@ -418,6 +463,8 @@ FloatingWindow {
             PasswordField {
                 id: field
                 anchors.horizontalCenter: parent.horizontalCenter
+                // (the lines under its pill, over the picture: what is behind them)
+                rangeOf: item => screen.rangeOf(item)
                 fieldWidth: Theme.loginFieldWidth
                 fieldHeight: Theme.loginFieldHeight
                 checking: GreeterState.checking

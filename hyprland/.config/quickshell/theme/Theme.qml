@@ -12,28 +12,49 @@ import Quickshell
 Singleton {
     id: root
 
-    // Gruvbox dark, same values as hypr/modules/colors.lua
-    readonly property color bg: "#282828"
-    readonly property color bg1: "#3c3836"
-    readonly property color bg2: "#504945"
-    readonly property color bgHard: "#1d2021"
-    readonly property color bgDeep: "#141617"
-    readonly property color fg: "#ebdbb2"
-    readonly property color fg4: "#a89984"
-    // Text of the bar: plain white for now; the theme switcher will tune it
-    readonly property color text: "#ffffff"
-    readonly property color gray: "#928374"
-    readonly property color yellow: "#fabd2f"
-    readonly property color orange: "#fe8019"
-    readonly property color red: "#fb4934"
-    readonly property color green: "#b8bb26"
-    readonly property color aqua: "#8ec07c"
-    readonly property color blue: "#83a598"
-    readonly property color purple: "#d3869b"
+    // Gruvbox dark, same values as hypr/modules/colors.lua. Writable: the
+    // shell writes the chosen theme over them (state/SettingsApply); the
+    // login screen and a shell without settings keep these
+    property color bg: "#282828"
+    property color bg1: "#3c3836"
+    property color bg2: "#504945"
+    property color bgHard: "#1d2021"
+    property color bgDeep: "#141617"
+    property color fg: "#ebdbb2"
+    property color fg4: "#a89984"
+    // Text of the bar: white here; a theme gives its own fg
+    property color text: "#ffffff"
+    property color gray: "#928374"
+    property color yellow: "#fabd2f"
+    property color orange: "#fe8019"
+    property color red: "#fb4934"
+    property color green: "#b8bb26"
+    property color aqua: "#8ec07c"
+    property color blue: "#83a598"
+    property color purple: "#d3869b"
     // Windows accent color and a lighter tone of it (active window border);
     // Configurações → Tema e cores (settings/appearance.js accentPair)
     property color accent: "#7e735f"
     property color accentLight: "#bfb8a3"
+    // The flavor is dark (false: a light one; set with the colors)
+    property bool dark: true
+    // Text over the accent: the dark flavors' background as always; on a
+    // light one, the background or the text, whichever reads better, else a
+    // dark tone of the accent itself (theme/palettes.js resolve; set with
+    // the colors)
+    property color onAccent: bgHard
+    // The same over the accent's strong tone (a button filled with it)
+    property color onAccentLight: bgHard
+    // The terminal's eight dark tones (kitty color0 to color7), today's
+    // kitty.conf; nothing in the shell draws with them
+    property color ansi0: "#1d2021"
+    property color ansi1: "#cc241d"
+    property color ansi2: "#98971a"
+    property color ansi3: "#d79921"
+    property color ansi4: "#458588"
+    property color ansi5: "#b16286"
+    property color ansi6: "#689d6a"
+    property color ansi7: "#a89984"
 
     // Bar: one strip glued to the top edge, bottom corners rounded.
     // Translucent: Hyprland blurs what is behind it (layer rule
@@ -256,20 +277,33 @@ Singleton {
     readonly property int lockDateSize: 15
     readonly property int lockAvatarSize: 96
     readonly property int lockFieldWidth: 300
+    // The halo of a text over the lock picture, out to this many pixels
+    // (lock/HaloText), and the width of the copy of the picture read for
+    // the texts' ink (lock/Backdrop)
+    readonly property int lockHaloRadius: 3
+    readonly property int lockProbeColumns: 256
     readonly property int lockFieldHeight: 44
     readonly property int lockShake: 10          // px the field moves on a wrong password
     readonly property int lockMediaWidth: 360
-    readonly property color lockFieldFill: root.alpha(bgHard, 0.75)
-    readonly property color lockPillFill: root.alpha(bgHard, 0.6)
+    // The field's and the status pill's fill: translucent, but never so
+    // much that a picture behind (any pixel, black or white) takes their text
+    // or the field's hint under 4.5; the hint is fg2 where fg2 reaches 4.5 on
+    // bgHard, else the text
+    readonly property color lockHint: contrast(fg2, bgHard) >= 4.5 ? fg2 : text
+    readonly property real lockFillAlpha: solidFor(bgHard, [text, lockHint])
+    readonly property color lockFieldFill: root.alpha(bgHard, Math.max(0.75, lockFillAlpha))
+    readonly property color lockPillFill: root.alpha(bgHard, Math.max(0.6, lockFillAlpha))
     readonly property real lockLockedOpacity: 0.55   // the field while locked out (too many attempts)
     readonly property int spinnerPeriod: 900        // one turn of the "Conferindo…" spinner, ms
 
     // Login screen (system/greetd/quickshell, which copies this file): the
     // lock's clock, field and status pill, plus the session menu, the user
     // switcher and the power buttons
-    readonly property color fg2: "#d5c4a1"                      // the date
+    property color fg2: "#d5c4a1"                      // the date
     readonly property color loginVeil: root.alpha(bgDeep, 0.55)  // over the background picture
-    readonly property color loginPill: root.alpha(bg, 0.88)
+    // (the session menu and the power buttons over the picture: their text
+    // at 4.5 and the red power-off icon at 3, whatever is behind)
+    readonly property color loginPill: root.alpha(bg, Math.max(0.88, solidFor(bg, [fg], 4.5), solidFor(bg, [red], 3)))
     readonly property color loginHighlight: root.alpha(fg, 0.14) // chosen session, hover
     readonly property int loginEdge: 14            // pills from the screen edges
     readonly property int loginSmallText: 12       // session pill, "1 de 2", power hint
@@ -338,6 +372,16 @@ Singleton {
     // A new wallpaper (wallpaper/WallpaperSwap): it fades in over the old
     // one with a slight zoom out (wallpaperZoom → 1)
     readonly property int wallpaperFade: 600
+    // A change of profile or theme (wallpaper/SwapFrames): the frozen frame
+    // of the screen leaving (fade, slide, curtain or circle)
+    readonly property int swapDuration: 600
+    // Super+T (profiles/ProfileOverlay): the middle card's width (3:4), up
+    // to how many profiles the fan holds (more: a grid), the dark veil
+    readonly property int profileCardWidth: 300
+    readonly property int profileFanMax: 6
+    // The touchpad's sideways motion for one card in the carousel (pixels)
+    readonly property int profileSwipeStep: 90
+    readonly property real profileDim: 0.6
     readonly property real wallpaperZoom: 1.03
     readonly property int motionPanelClose: 200
     // easing.bezierCurve, the standard decelerate/accelerate pair: opening
@@ -365,6 +409,14 @@ Singleton {
     // come in one after another with the expressive curve (a slight
     // overshoot) and leave the other way
     readonly property int settingsWidth: 720
+    // Wider while the theme editor is open (its form and preview side by
+    // side); never more than the screen has
+    readonly property int settingsWideWidth: 960
+    // The profiles' color seal (settings/ui/ColorSeal): in a card's corner,
+    // large in the middle of a card with no picture, and its margin
+    readonly property int sealSmall: 40
+    readonly property int sealLarge: 120
+    readonly property int sealMargin: 10
     readonly property int cascadeStart: 160     // after the panel starts opening
     readonly property int cascadeItem: 220      // each item coming in
     readonly property int cascadeStagger: 35    // between two items
@@ -383,5 +435,24 @@ Singleton {
 
     function alpha(c, a) {
         return Qt.rgba(c.r, c.g, c.b, a)
+    }
+    // The least opacity (in steps of 0.05) of `fill` that keeps every color
+    // of `inks` at `least` (4.5 when not given) over it whatever is behind
+    // (black or white)
+    function solidFor(fill, inks, least) {
+        const need = least || 4.5
+        const over = (b, a) => Qt.rgba(fill.r * a + b * (1 - a), fill.g * a + b * (1 - a), fill.b * a + b * (1 - a), 1)
+        for (let a = 0.6; a < 1; a += 0.05) {
+            if (inks.every(c => contrast(c, over(0, a)) >= need && contrast(c, over(1, a)) >= need))
+                return Math.round(a * 100) / 100
+        }
+        return 1
+    }
+    // WCAG contrast of two colors
+    function contrast(a, b) {
+        const lum = c => [c.r, c.g, c.b].map(x => x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4))
+                                        .reduce((s, x, i) => s + x * [0.2126, 0.7152, 0.0722][i], 0)
+        const la = lum(a), lb = lum(b)
+        return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05)
     }
 }

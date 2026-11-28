@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Wayland
 import qs.theme
 import qs.state
+import "backdrop.js" as Ink
 
 // The lock screen (ext-session-lock): one surface per monitor, also on a
 // monitor plugged in while locked. Every surface has the password field, so
@@ -61,9 +62,30 @@ Scope {
                 }
 
                 // The picture chosen in the background picker (plain without one)
+                // What the picture looks like behind each text (under it)
+                Backdrop {
+                    id: backdrop
+                    anchors.fill: parent
+                    target: background
+                }
                 LockBackground {
+                    id: background
                     anchors.fill: parent
                     source: BackgroundStore.picture
+                }
+                // What is behind a text: the picture where it shows (null
+                // while not read, or when the reading failed), else the plain
+                // color
+                function rangeOf(item) {
+                    if (!background.shown)
+                        return backdrop.rangeOver(background.plain)
+                    return backdrop.failed ? null : backdrop.range(item)
+                }
+                // Each text in the flavor's tone that reads there (with a halo
+                // where neither does)
+                function inkFor(item) {
+                    const tones = Ink.tones(String(Theme.text), String(Theme.bgHard))
+                    return Ink.ink(tones.light, tones.dark, rangeOf(item))
                 }
 
                 // A click anywhere gives the keys back to the field; moving
@@ -96,7 +118,10 @@ Scope {
                     spacing: 36
 
                     BigClock {
+                        id: bigClock
                         anchors.horizontalCenter: parent.horizontalCenter
+                        // (again when the picture is read or the screen changes)
+                        ink: { backdrop.lums; backdrop.failed; content.width; content.height; bigClock.x; bigClock.y; bigClock.width; return content.inkFor(bigClock) }
                     }
 
                     Column {
@@ -104,14 +129,18 @@ Scope {
                         spacing: 18
 
                         UserCard {
+                            id: userCard
                             anchors.horizontalCenter: parent.horizontalCenter
                             name: LockState.displayName
                             photo: LockState.photo
+                            ink: { backdrop.lums; backdrop.failed; content.width; content.height; userCard.x; userCard.y; userCard.width; return content.inkFor(userCard) }
                         }
 
                         PasswordField {
                             id: field
                             anchors.horizontalCenter: parent.horizontalCenter
+                            // (its messages over the picture: what is behind them)
+                            rangeOf: item => content.rangeOf(item)
                             onActivity: LockState.activity()
                             checking: LockState.checking
                             error: LockState.error

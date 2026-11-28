@@ -1,0 +1,38 @@
+{
+  "versao": 1,
+  "id": "cyberdream",
+  "nome": "Cyberdream",
+  "licenca": "Cyberdream (MIT)",
+  "destaquePadrao": { "accent": "#5ea1ff", "light": "#a6cbff" },
+  "sabores": {
+    "dark": {
+      "rotulo": "Default",
+      "escuro": true,
+      "syntaxTheme": "base16",
+      "papeis": {
+        "bgDeep": "#0c0d0e", "bgHard": "#111214", "bg": "#16181a", "bg1": "#1e2124", "bg2": "#3c4048",
+        "fg": "#ffffff", "fg2": "#d7dae0", "fg4": "#7b8496", "text": "#ffffff", "gray": "#7b8496"
+      },
+      "nomeadas": {
+        "yellow": "#f1ff5e", "orange": "#ffbd5e", "red": "#ff6e5e", "green": "#5eff6c", "aqua": "#5ef1ff",
+        "blue": "#5ea1ff", "purple": "#bd5eff"
+      },
+      "ansi": ["#16181a", "#ff6e5e", "#5eff6c", "#f1ff5e", "#5ea1ff", "#bd5eff", "#5ef1ff", "#ffffff"]
+    },
+    "light": {
+      "rotulo": "Light",
+      "escuro": false,
+      "syntaxTheme": "base16",
+      "papeis": {
+        "bgDeep": "#dfdfdf", "bgHard": "#f2f2f2", "bg": "#ffffff", "bg1": "#eaeaea", "bg2": "#acacac",
+        "fg": "#16181a", "fg2": "#494e58", "fg4": "#7b8496", "text": "#16181a", "gray": "#7b8496"
+      },
+      "nomeadas": {
+        "yellow": "#997b00", "orange": "#d17c00", "red": "#d11500", "green": "#008b0c", "aqua": "#008c99",
+        "blue": "#0057d1", "purple": "#a018ff"
+      },
+      "ansi": ["#ffffff", "#d11500", "#008b0c", "#997b00", "#0057d1", "#a018ff", "#008c99", "#16181a"],
+      "destaque": { "accent": "#0057d1", "light": "#0057d1" }
+    }
+  }
+}

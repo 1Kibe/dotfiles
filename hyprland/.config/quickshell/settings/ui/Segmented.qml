@@ -73,7 +73,11 @@ Rectangle {
                     id: label
                     anchors.centerIn: parent
                     text: option.modelData.label
-                    color: Theme.text
+                    // (a label may be a theme's own text: never markup)
+                    textFormat: Text.PlainText
+                    // (the chosen one over the accent: on a light flavor the
+                    // text that reads on it)
+                    color: chosen && !Theme.dark ? Theme.onAccent : Theme.text
                     font.family: Theme.fontPanels
                     font.pointSize: Theme.fontSize - 1
                 }

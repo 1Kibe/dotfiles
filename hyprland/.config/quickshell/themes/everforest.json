@@ -1,0 +1,96 @@
+{
+  "versao": 1,
+  "id": "everforest",
+  "nome": "Everforest",
+  "licenca": "Everforest (MIT)",
+  "destaquePadrao": { "accent": "#a7c080", "light": "#cfdcb9" },
+  "sabores": {
+    "dark": {
+      "rotulo": "Dark Medium",
+      "escuro": true,
+      "syntaxTheme": "base16",
+      "papeis": {
+        "bgDeep": "#191d20", "bgHard": "#232a2e", "bg": "#2d353b", "bg1": "#343f44", "bg2": "#3d484d",
+        "fg": "#d3c6aa", "fg2": "#9da9a0", "fg4": "#859289", "text": "#d3c6aa", "gray": "#7a8478"
+      },
+      "nomeadas": {
+        "yellow": "#dbbc7f", "orange": "#e69875", "red": "#e67e80", "green": "#a7c080", "aqua": "#83c092",
+        "blue": "#7fbbb3", "purple": "#d699b6"
+      },
+      "ansi": ["#475258", "#e67e80", "#a7c080", "#dbbc7f", "#7fbbb3", "#d699b6", "#83c092", "#d3c6aa"]
+    },
+    "darkHard": {
+      "rotulo": "Dark Hard",
+      "escuro": true,
+      "syntaxTheme": "base16",
+      "papeis": {
+        "bgDeep": "#15191b", "bgHard": "#1e2326", "bg": "#272e33", "bg1": "#2e383c", "bg2": "#374145",
+        "fg": "#d3c6aa", "fg2": "#9da9a0", "fg4": "#859289", "text": "#d3c6aa", "gray": "#7a8478"
+      },
+      "nomeadas": {
+        "yellow": "#dbbc7f", "orange": "#e69875", "red": "#e67e80", "green": "#a7c080", "aqua": "#83c092",
+        "blue": "#7fbbb3", "purple": "#d699b6"
+      },
+      "ansi": ["#414b50", "#e67e80", "#a7c080", "#dbbc7f", "#7fbbb3", "#d699b6", "#83c092", "#d3c6aa"]
+    },
+    "darkSoft": {
+      "rotulo": "Dark Soft",
+      "escuro": true,
+      "syntaxTheme": "base16",
+      "papeis": {
+        "bgDeep": "#1d2226", "bgHard": "#293136", "bg": "#333c43", "bg1": "#3a464c", "bg2": "#434f55",
+        "fg": "#d3c6aa", "fg2": "#9da9a0", "fg4": "#859289", "text": "#d3c6aa", "gray": "#7a8478"
+      },
+      "nomeadas": {
+        "yellow": "#dbbc7f", "orange": "#e69875", "red": "#e67e80", "green": "#a7c080", "aqua": "#83c092",
+        "blue": "#7fbbb3", "purple": "#d699b6"
+      },
+      "ansi": ["#4d5960", "#e67e80", "#a7c080", "#dbbc7f", "#7fbbb3", "#d699b6", "#83c092", "#d3c6aa"]
+    },
+    "light": {
+      "rotulo": "Light Medium",
+      "escuro": false,
+      "syntaxTheme": "base16",
+      "papeis": {
+        "bgDeep": "#dcd8c3", "bgHard": "#efebd4", "bg": "#fdf6e3", "bg1": "#f4f0d9", "bg2": "#efebd4",
+        "fg": "#5c6a72", "fg2": "#627061", "fg4": "#818d7f", "text": "#5c6a72", "gray": "#838d7d"
+      },
+      "nomeadas": {
+        "yellow": "#ba8502", "orange": "#e36d04", "red": "#f85552", "green": "#84970d", "aqua": "#2da176",
+        "blue": "#3a94c5", "purple": "#da64b5"
+      },
+      "ansi": ["#5c6a72", "#f85552", "#8da101", "#dfa000", "#3a94c5", "#df69ba", "#35a77c", "#e6e2cc"],
+      "destaque": { "accent": "#84970d", "light": "#627100" }
+    },
+    "lightHard": {
+      "rotulo": "Light Hard",
+      "escuro": false,
+      "syntaxTheme": "base16",
+      "papeis": {
+        "bgDeep": "#dfdccd", "bgHard": "#f2efdf", "bg": "#fffbef", "bg1": "#f8f5e4", "bg2": "#f2efdf",
+        "fg": "#5c6a72", "fg2": "#657364", "fg4": "#859183", "text": "#5c6a72", "gray": "#869080"
+      },
+      "nomeadas": {
+        "yellow": "#bd880c", "orange": "#e7700e", "red": "#f85552", "green": "#879a02", "aqua": "#31a479",
+        "blue": "#3a94c5", "purple": "#dd67b8"
+      },
+      "ansi": ["#5c6a72", "#f85552", "#8da101", "#dfa000", "#3a94c5", "#df69ba", "#35a77c", "#edeada"],
+      "destaque": { "accent": "#879a02", "light": "#647204" }
+    },
+    "lightSoft": {
+      "rotulo": "Light Soft",
+      "escuro": false,
+      "syntaxTheme": "base16",
+      "papeis": {
+        "bgDeep": "#d3cdb5", "bgHard": "#e5dfc5", "bg": "#f3ead3", "bg1": "#eae4ca", "bg2": "#e5dfc5",
+        "fg": "#56646c", "fg2": "#5b695a", "fg4": "#7a8578", "text": "#56646c", "gray": "#7c8576"
+      },
+      "nomeadas": {
+        "yellow": "#b07e01", "orange": "#d5670b", "red": "#ef4c4b", "green": "#7d8f09", "aqua": "#1e976d",
+        "blue": "#338ebe", "purple": "#d05bac"
+      },
+      "ansi": ["#5c6a72", "#f85552", "#8da101", "#dfa000", "#3a94c5", "#df69ba", "#35a77c", "#ddd8be"],
+      "destaque": { "accent": "#7d8f09", "light": "#5b6808" }
+    }
+  }
+}

@@ -89,9 +89,10 @@ git push
 
 Sessão em Lua com um shell próprio em Quickshell: barra, painéis que descem da barra colados nela (rede, volume,
 Bluetooth, música), a central de controle (`Super+I`: rede, Bluetooth, mixer, atualizações, Tailscale, energia, luz noturna e
-os apps em segundo plano), clipboard (`Super+V`), captura de tela (`Print`), bloqueio e tela de login. `Super+S` abre as
-Configurações: tema, papel de parede, fontes, barra, bloqueio, captura, energia, monitores, teclado e mouse, gestos,
-atalhos, apps padrão, dispositivos (impressoras, pendrives e USB) e o Sobre. Detalhes, atalhos e gestos em
+os apps em segundo plano), clipboard (`Super+V`), captura de tela (`Print`), bloqueio e tela de login. Treze temas, com
+sabores escuros e claros, e perfis que guardam o visual inteiro: um toque no `Super+T` troca para o próximo perfil, e
+segurar abre o seletor. `Super+S` abre as Configurações: tema, perfis, papel de parede, fontes, barra, bloqueio, captura,
+energia, monitores, teclado e mouse, gestos, atalhos, apps padrão, dispositivos (impressoras, pendrives e USB) e o Sobre. Detalhes, atalhos e gestos em
 [hyprland/README.md](hyprland/README.md).
 
 ### Neovim
@@ -232,9 +233,9 @@ Hyprland usa o mesmo em `modules/input.lua`). Para outro idioma ou teclado, mude
 | **Starship** | Prompt do bash numa linha: usuário · pasta · git (só dentro de um repo) e a seta, na cor de destaque do tema e vermelha quando o último comando falha. Usa as cores do terminal, então segue o tema. Carregado pelo `~/.bashrc` (o install acrescenta uma linha); no console de texto fica o prompt padrão |
 | **btop** | Monitor do sistema (painel do sistema na barra): só CPU, memória e processos, cantos arredondados e gráficos em blocos. As cores vêm do tema do shell (`~/.config/btop/themes/dotfiles.theme`, gerado e fora do git; o btop lê ao abrir): gráficos de verde a vermelho, títulos na cor de destaque, bordas discretas e o fundo do terminal |
 | **lazygit** | Git no terminal: bordas arredondadas, ícones da Nerd Font, gráfico das branches no histórico, o nome de cada autor (com uma cor por autor), o painel de comandos aberto e sem dicas aleatórias. A diferença aparece pelo delta, lado a lado quando cabe e com cor de sintaxe (`\|` troca para o diff normal do git). As cores vêm do tema do shell (`~/.config/lazygit/tema.yml` e `delta.gitconfig`, gerados e fora do git); o `lazygit` do bash lê os dois junto da configuração do repo |
-| **Rofi** | Tema gruvbox-dark |
+| **Rofi** | Tema gruvbox-dark do sistema, com as cores e os ícones do tema do shell por cima |
 | **Firefox** | Navegador padrão, em português do Brasil (`firefox-i18n-pt-br`): abre os links e as páginas (`http`, `https`, `text/html`). O install só põe o padrão inicial |
-| **mpv** | Player de vídeo padrão, com a interface uosc nas cores Gruvbox do shell (detalhes em [hyprland/README.md](hyprland/README.md#visualizadores-imagem-e-vídeo)) |
+| **mpv** | Player de vídeo padrão, com a interface uosc nas cores do tema do shell (detalhes em [hyprland/README.md](hyprland/README.md#visualizadores-imagem-e-vídeo)) |
 | **paru** | Remove as dependências de compilação depois de instalar do AUR (`RemoveMake`); o resto vem do `/etc/paru.conf` |
 | **Thunar** | Ação "Open Terminal Here" e atalhos próprios |
 | **Pavucontrol** | Controle de áudio PulseAudio/PipeWire |
@@ -335,6 +336,7 @@ dotfiles/
 │   └── udev/90-dotfiles-bateria.rules     [limite de carga da bateria (Lenovo), em /etc/udev/rules.d]
 ├── assets/preview.png
 ├── tools/
+│   ├── gerar-temas.py                     [gera os temas do shell (themes/*.json)]
 │   ├── xfce-panel-clean.awk               [filtro git: nomes de Wi-Fi]
 │   ├── xfce-desktop-clean.awk             [filtro git: wallpaper por monitor]
 │   ├── xfce-thunar-clean.awk              [filtro git: tamanho da janela do Thunar]

@@ -27,6 +27,10 @@ Singleton {
     property string attachedRight: ""
     // The settings page asked for (IPC open(page), shell.qml); "" = the first
     property string settingsPage: ""
+    // The theme editor open in Configurações › Temas (the panel widens)
+    property bool themeEditing: false
+    // An own theme the editor opens on (its id), or "" for a new one
+    property string themeEditId: ""
     // The monitor whose settings panel shows (opening, open or closing), for
     // bar/SettingsZone
     property string settingsOn: ""
@@ -283,6 +287,7 @@ Singleton {
     function close() {
         openPanel = ""
         openOn = ""
+        themeEditing = false
     }
 
     // A bar whose monitor is not known yet (name "") is never open

@@ -170,11 +170,12 @@ bluetui                      # Bluetooth TUI opened by the bar, until the contro
 nm-connection-editor         # "Mais opções…" of the bar's network panel
 qalculate-gtk                # calculator key (XF86Calculator)
 xdg-utils                    # xdg-open: Capturas folder from the capture notices and card
-tesseract                    # OCR of the capture (Super+Shift+T)
+tesseract                    # OCR of the capture (Super+Shift+O)
 tesseract-data-por           # its Portuguese
 tesseract-data-eng           # and English
 gpu-screen-recorder          # screen recording of the capture (Super+Alt+R)
 ffmpeg                       # lock/login background: the picked picture blurred and darkened (BackgroundStore)
+bubblewrap                   # profiles: a picture from an import read by ffmpeg in a sandbox (ProfileStore)
 hypridle                     # idle dim, lock and screen off; lock before sleeping (hypr/hypridle.conf)
 hyprlock                     # reserve lock screen when Quickshell does not answer (hypr-travar, hypr/hyprlock.conf)
 hyprsunset                   # night light: warmer screen between the hours chosen in Configurações → Monitores

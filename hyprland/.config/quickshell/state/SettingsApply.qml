@@ -5,10 +5,14 @@ import Quickshell
 import Quickshell.Io
 import qs.theme
 import "../settings/appearance.js" as Appearance
+import "../theme/palettes.js" as Palettes
 import "../settings/serialize.js" as Serialize
 import "../settings/schema.js" as Schema
 import "../settings/kitty.js" as Kitty
 import "../settings/btop.js" as Btop
+import "../settings/rofi.js" as Rofi
+import "../settings/mpv.js" as Mpv
+import "../settings/swayimg.js" as Swayimg
 import "../settings/input.js" as Input
 import "../settings/lazygit.js" as Lazygit
 import "../settings/gestures.js" as Gestures
@@ -78,6 +82,14 @@ Singleton {
         function onCursorsReadChanged() { root.applyAppearance() }
         function onLayoutsReadChanged() { root.applyAppearance() }
     }
+    // The repo's themes, once read, and the owner's own (read, saved or
+    // removed)
+    Connections {
+        target: ThemeCatalog
+        function onReadyChanged() { root.applyAppearance() }
+        function onOwnReadChanged() { root.applyAppearance() }
+        function onOwnFoundChanged() { root.applyAppearance() }
+    }
     Component.onCompleted: {
         applyMotion()
         applyAppearance()
@@ -102,19 +114,70 @@ Singleton {
                  orange: String(Theme.orange) }
     }
 
+    // The chosen theme and flavor, resolved with the accent (a theme the
+    // catalog does not have falls on the repo's default; the flavor on the
+    // theme's first): every color "#rrggbb", or null while the catalog reads
+    function themeColors(v) {
+        // (a theme of the owner's own waits for those to be read, at most
+        // 5 s: never the repo's default first and the chosen one after)
+        if (!ThemeCatalog.ready || (ThemeCatalog.isOwnTheme(v.theme) && !ThemeCatalog.ownRead))
+            return null
+        const theme = ThemeCatalog.get(v.theme) ?? ThemeCatalog.get(SettingsStore.defaults.theme)
+        return theme === null ? null : Palettes.resolve(theme, v.flavor, v.accent)
+    }
+    // The accent an option gives with the chosen theme and flavor (the
+    // accent's color dots): the theme's own pair for "padrao"
+    function accentOf(name) {
+        const v = Object.assign({}, SettingsStore.values, { accent: name })
+        const c = themeColors(v)
+        return c !== null ? c.accent : Appearance.accentPair(name, palette()).accent
+    }
+    // Its colors into the Theme's roles, named colors and terminal tones
+    function writeTheme(c) {
+        for (const role of Palettes.ROLES)
+            Theme[role] = c.roles[role]
+        for (const name of Palettes.NAMED)
+            Theme[name] = c.named[name]
+        for (let i = 0; i < 8; i++)
+            Theme["ansi" + i] = c.ansi[i]
+        Theme.accent = c.accent
+        Theme.accentLight = c.accentLight
+        Theme.onAccent = c.onAccent
+        Theme.onAccentLight = c.onAccentLight
+        Theme.dark = c.escuro !== false
+        syntaxTheme = c.syntaxTheme
+    }
+    // delta's syntax theme of the flavor (checked again by lazygit.js)
+    property string syntaxTheme: "gruvbox-dark"
+
     // The store's choices into the Theme (a font this machine does not have
     // keeps the default), then the Hyprland file
     function applyAppearance() {
         if (!SettingsStore.ready)
             return
         const v = SettingsStore.values
-        const pair = Appearance.accentPair(v.accent, palette())
-        Theme.accent = pair.accent
-        Theme.accentLight = pair.light
-        // Kitty's, btop's and lazygit's colors, the accent among them
-        applyKitty()
-        applyBtop()
-        applyLazygit()
+        const colors = themeColors(v)
+        // (no theme read yet: the accent over the Theme's own colors)
+        const pair = colors !== null ? { accent: colors.accent, light: colors.accentLight }
+                                     : Appearance.accentPair(v.accent, palette())
+        if (colors !== null) {
+            writeTheme(colors)
+            applyGtk(colors)
+            // Kitty's, btop's, lazygit's and rofi's colors, the accent
+            // among them: only from a theme read (before, they would get the
+            // repo's default and then the chosen one; with no catalog at all
+            // the files stay as they were)
+            applyKitty()
+            applyBtop()
+            applyLazygit()
+            applyRofi(colors)
+            applyMpv(colors)
+            applySwayimg(colors)
+        } else {
+            Theme.accent = pair.accent
+            Theme.accentLight = pair.light
+            Theme.onAccent = Theme.onAccentLight = Theme.bgHard
+        }
         Theme.barOpacity = v.barOpacity
         Theme.barHeight = v.barHeight
         moveBar(v.barPosition === "bottom")
@@ -126,14 +189,16 @@ Singleton {
         Theme.fontPanels = SystemLists.usable("fonts", v.fontPanels) ? v.fontPanels
                          : SystemLists.usable("fonts", SettingsStore.defaults.fontPanels) ? SettingsStore.defaults.fontPanels
                          : Theme.font
-        // The Hyprland file only once the cursor themes and the keyboard
-        // layouts are known: before, it would come out without those lines
-        // and be written twice (two reloads) at every start
-        if (!SystemLists.cursorsRead || !SystemLists.layoutsRead)
+        // The Hyprland file only once the cursor themes, the keyboard layouts
+        // and the themes are known: before, it would come out without those
+        // lines and be written twice (two reloads) at every start
+        if (!SystemLists.cursorsRead || !SystemLists.layoutsRead || !ThemeCatalog.ready)
             return
         let text = ""
         try {
-            text = Appearance.hyprLua(v, pair, SystemLists.has("cursorThemes", v.cursorTheme), Serialize.luaValue)
+            // (the theme's surfaces only once a theme is read: before, look.lua's)
+            text = Appearance.hyprLua(v, pair, SystemLists.has("cursorThemes", v.cursorTheme), Serialize.luaValue,
+                                      colors !== null ? { bg2: colors.roles.bg2, bgDeep: colors.roles.bgDeep } : undefined)
                    + areasLua(v)
         } catch (e) {
             failed("accent", "Não deu para aplicar no Hyprland")
@@ -225,6 +290,14 @@ Singleton {
         if (!locked) {
             hyprTimer.restart()
             gesturesTimer.restart()
+            writeBtop()
+            writeLazygit()
+            writeKitty()
+            writeRofi()
+            writeMpv()
+            writeSwayimg()
+            applyCursor()
+            applyGtk(themeColors(SettingsStore.values))
         }
     }
     Timer {
@@ -438,6 +511,172 @@ Singleton {
         }
     }
 
+    // ── rofi's colors (settings/rofi.js) ──
+    // ~/.config/rofi/cores.rasi, imported at the end of config.rasi: written
+    // like Kitty's cores.conf (only when the text changes, atomic, only into
+    // rofi's own folder after the same check). rofi reads it when it opens
+    readonly property string rofiDir: `${Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config"}/rofi`
+    property string rofiWanted: ""
+    property bool rofiLoaded: false
+    property bool rofiAgain: false
+    function applyRofi(colors) {
+        try {
+            rofiWanted = Rofi.rofiRasi(Object.assign({}, colors.roles, colors.named,
+                                                     { ansi1: colors.ansi[1], ansi3: colors.ansi[3] }), colors.escuro)
+        } catch (e) {
+            return
+        }
+        writeRofi()
+    }
+    function writeRofi() {
+        if (!rofiLoaded || locked || rofiWanted === "" || rofiView.text() === rofiWanted)
+            return
+        if (rofiCheck.running) {
+            rofiAgain = true
+            return
+        }
+        rofiCheck.running = true
+    }
+    Process {
+        id: rofiCheck
+        command: ["sh", "-c", root.configDirScript, "sh", root.rofiDir, Quickshell.shellPath("."), "common/.config/rofi", ""]
+        stdout: StdioCollector {
+            id: rofiCheckOut
+        }
+        onExited: code => {
+            if (code === 0 && !root.locked && rofiCheckOut.text.trim() === "ok" && rofiView.text() !== root.rofiWanted)
+                rofiView.setText(root.rofiWanted)
+            if (root.rofiAgain) {
+                root.rofiAgain = false
+                root.writeRofi()
+            }
+        }
+    }
+    FileView {
+        id: rofiView
+        path: root.rofiDir + "/cores.rasi"
+        printErrors: false
+        atomicWrites: true
+        onLoaded: {
+            root.rofiLoaded = true
+            root.writeRofi()
+        }
+        onLoadFailed: {
+            root.rofiLoaded = true
+            root.writeRofi()
+        }
+    }
+
+    // ── mpv's colors (settings/mpv.js) ──
+    // ~/.config/mpv/cores.conf, included at the end of mpv.conf: written like
+    // rofi's. mpv reads it when a video opens
+    readonly property string mpvDir: `${Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config"}/mpv`
+    property string mpvWanted: ""
+    property bool mpvLoaded: false
+    property bool mpvAgain: false
+    function applyMpv(colors) {
+        try {
+            mpvWanted = Mpv.mpvConf(Object.assign({}, colors.roles, colors.named))
+        } catch (e) {
+            return
+        }
+        writeMpv()
+    }
+    function writeMpv() {
+        if (!mpvLoaded || locked || mpvWanted === "" || mpvView.text() === mpvWanted)
+            return
+        if (mpvCheck.running) {
+            mpvAgain = true
+            return
+        }
+        mpvCheck.running = true
+    }
+    Process {
+        id: mpvCheck
+        command: ["sh", "-c", root.configDirScript, "sh", root.mpvDir, Quickshell.shellPath("."), "common/.config/mpv", ""]
+        stdout: StdioCollector {
+            id: mpvCheckOut
+        }
+        onExited: code => {
+            if (code === 0 && !root.locked && mpvCheckOut.text.trim() === "ok" && mpvView.text() !== root.mpvWanted)
+                mpvView.setText(root.mpvWanted)
+            if (root.mpvAgain) {
+                root.mpvAgain = false
+                root.writeMpv()
+            }
+        }
+    }
+    FileView {
+        id: mpvView
+        path: root.mpvDir + "/cores.conf"
+        printErrors: false
+        atomicWrites: true
+        onLoaded: {
+            root.mpvLoaded = true
+            root.writeMpv()
+        }
+        onLoadFailed: {
+            root.mpvLoaded = true
+            root.writeMpv()
+        }
+    }
+
+    // ── swayimg's colors (settings/swayimg.js) ──
+    // ~/.config/swayimg/cores.txt, data that init.lua reads line by line:
+    // written like rofi's (its folder is stow's link to this repo's
+    // hyprland/.config/swayimg). swayimg reads it when it opens
+    readonly property string swayimgDir: `${Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config"}/swayimg`
+    property string swayimgWanted: ""
+    property bool swayimgLoaded: false
+    property bool swayimgAgain: false
+    function applySwayimg(colors) {
+        try {
+            swayimgWanted = Swayimg.swayimgColors(Object.assign({}, colors.roles, colors.named,
+                                                                { accentLight: colors.accentLight }))
+        } catch (e) {
+            return
+        }
+        writeSwayimg()
+    }
+    function writeSwayimg() {
+        if (!swayimgLoaded || locked || swayimgWanted === "" || swayimgView.text() === swayimgWanted)
+            return
+        if (swayimgCheck.running) {
+            swayimgAgain = true
+            return
+        }
+        swayimgCheck.running = true
+    }
+    Process {
+        id: swayimgCheck
+        command: ["sh", "-c", root.configDirScript, "sh", root.swayimgDir, Quickshell.shellPath("."), "hyprland/.config/swayimg", ""]
+        stdout: StdioCollector {
+            id: swayimgCheckOut
+        }
+        onExited: code => {
+            if (code === 0 && !root.locked && swayimgCheckOut.text.trim() === "ok" && swayimgView.text() !== root.swayimgWanted)
+                swayimgView.setText(root.swayimgWanted)
+            if (root.swayimgAgain) {
+                root.swayimgAgain = false
+                root.writeSwayimg()
+            }
+        }
+    }
+    FileView {
+        id: swayimgView
+        path: root.swayimgDir + "/cores.txt"
+        printErrors: false
+        atomicWrites: true
+        onLoaded: {
+            root.swayimgLoaded = true
+            root.writeSwayimg()
+        }
+        onLoadFailed: {
+            root.swayimgLoaded = true
+            root.writeSwayimg()
+        }
+    }
+
     // ── Kitty's colors (settings/kitty.js) ──
     // ~/.config/kitty/cores.conf, included at the end of kitty.conf: written
     // only when its text changes, in one step (atomic write). Kitty reads
@@ -449,15 +688,23 @@ Singleton {
     property string kittyWanted: ""
     property bool kittyLoaded: false
     function applyKitty() {
-        kittyWanted = Kitty.colorsConf({
-            bgHard: Theme.bgHard, fg: Theme.fg, bg2: Theme.bg2, gray: Theme.gray, red: Theme.red,
-            green: Theme.green, yellow: Theme.yellow, blue: Theme.blue, purple: Theme.purple, aqua: Theme.aqua,
-            orange: Theme.orange, accentLight: Theme.accentLight
-        })
+        // (a color that does not pass keeps the file as it was)
+        try {
+            kittyWanted = Kitty.colorsConf({
+                bgHard: Theme.bgHard, fg: Theme.fg, bg2: Theme.bg2, gray: Theme.gray, red: Theme.red,
+                green: Theme.green, yellow: Theme.yellow, blue: Theme.blue, purple: Theme.purple, aqua: Theme.aqua,
+                orange: Theme.orange, accentLight: Theme.accentLight,
+                ansi0: Theme.ansi0, ansi1: Theme.ansi1, ansi2: Theme.ansi2, ansi3: Theme.ansi3, ansi4: Theme.ansi4,
+                ansi5: Theme.ansi5, ansi6: Theme.ansi6, ansi7: Theme.ansi7
+            })
+        } catch (e) {
+            return
+        }
         writeKitty()
     }
     function writeKitty() {
-        if (!kittyLoaded || kittyWanted === "" || kittyView.text() === kittyWanted)
+        // Never with the screen locked (written again at unlocking)
+        if (!kittyLoaded || locked || kittyWanted === "" || kittyView.text() === kittyWanted)
             return
         if (kittyCheck.running) {
             kittyAgain = true
@@ -490,7 +737,8 @@ Singleton {
             id: kittyCheckOut
         }
         onExited: code => {
-            if (code === 0 && kittyCheckOut.text.trim() === "ok" && kittyView.text() !== root.kittyWanted)
+            // (the screen may have locked while the check ran)
+            if (code === 0 && !root.locked && kittyCheckOut.text.trim() === "ok" && kittyView.text() !== root.kittyWanted)
                 kittyView.setText(root.kittyWanted)
             if (root.kittyAgain) {
                 root.kittyAgain = false
@@ -524,15 +772,21 @@ Singleton {
     property bool btopLoaded: false
     property bool btopAgain: false
     function applyBtop() {
-        btopWanted = Btop.themeText({
-            bgHard: Theme.bgHard, bg1: Theme.bg1, bg2: Theme.bg2, fg: Theme.fg, fg4: Theme.fg4, gray: Theme.gray,
-            red: Theme.red, green: Theme.green, yellow: Theme.yellow, orange: Theme.orange, blue: Theme.blue,
-            purple: Theme.purple, aqua: Theme.aqua, accentLight: Theme.accentLight
-        })
+        // (a color that does not pass keeps the file as it was)
+        try {
+            btopWanted = Btop.themeText({
+                bgHard: Theme.bgHard, bg1: Theme.bg1, bg2: Theme.bg2, fg: Theme.fg, fg4: Theme.fg4, gray: Theme.gray,
+                red: Theme.red, green: Theme.green, yellow: Theme.yellow, orange: Theme.orange, blue: Theme.blue,
+                purple: Theme.purple, aqua: Theme.aqua, accentLight: Theme.accentLight
+            })
+        } catch (e) {
+            return
+        }
         writeBtop()
     }
     function writeBtop() {
-        if (!btopLoaded || btopWanted === "" || btopView.text() === btopWanted)
+        // Never with the screen locked (the write waits for the next change)
+        if (!btopLoaded || locked || btopWanted === "" || btopView.text() === btopWanted)
             return
         if (btopCheck.running) {
             btopAgain = true
@@ -547,7 +801,7 @@ Singleton {
             id: btopCheckOut
         }
         onExited: code => {
-            if (code === 0 && btopCheckOut.text.trim() === "ok" && btopView.text() !== root.btopWanted)
+            if (code === 0 && !root.locked && btopCheckOut.text.trim() === "ok" && btopView.text() !== root.btopWanted)
                 btopView.setText(root.btopWanted)
             if (root.btopAgain) {
                 root.btopAgain = false
@@ -591,14 +845,15 @@ Singleton {
         }
         try {
             lazygitTheme = Lazygit.themeYaml(colors)
-            lazygitDelta = Lazygit.deltaConf(colors)
+            lazygitDelta = Lazygit.deltaConf(colors, syntaxTheme)
         } catch (e) {
             return
         }
         writeLazygit()
     }
     function writeLazygit() {
-        if (!lazygitThemeLoaded || !lazygitDeltaLoaded || lazygitTheme === "" || lazygitDelta === "")
+        // Never with the screen locked (written again at unlocking)
+        if (!lazygitThemeLoaded || !lazygitDeltaLoaded || locked || lazygitTheme === "" || lazygitDelta === "")
             return
         if (lazygitThemeView.text() === lazygitTheme && lazygitDeltaView.text() === lazygitDelta)
             return
@@ -615,7 +870,7 @@ Singleton {
             id: lazygitCheckOut
         }
         onExited: code => {
-            if (code === 0 && lazygitCheckOut.text.trim() === "ok") {
+            if (code === 0 && !root.locked && lazygitCheckOut.text.trim() === "ok") {
                 if (lazygitThemeView.text() !== root.lazygitTheme)
                     lazygitThemeView.setText(root.lazygitTheme)
                 if (lazygitDeltaView.text() !== root.lazygitDelta)
@@ -698,7 +953,63 @@ Singleton {
 
     // The cursor now: Hyprland's and the GTK apps'. Only a theme this machine
     // has (SystemLists) and a size of the schema; argument lists only
+    // ── GTK by the flavor ──
+    // The three GTK settings as they are now (read once at the start), and
+    // set only where the flavor's differs: opening the shell writes nothing
+    // when the machine already has them; never with the screen locked
+    // (what was set is read back before it counts: a gsettings that failed
+    // is tried again at the next change)
+    property var gtkNow: ({})
+    property bool gtkRead: false
+    property bool gtkAgain: false
+    function applyGtk(colors) {
+        if (!gtkRead || locked || colors === null)
+            return
+        if (gtkWriter.running || gtkReader.running) {
+            gtkAgain = true
+            return
+        }
+        const want = Appearance.gtkLook(colors.escuro)
+        const pairs = Object.keys(want).filter(k => gtkNow[k] !== want[k]).map(k => k + "=" + want[k])
+        if (pairs.length === 0)
+            return
+        gtkWriter.command = ["sh", "-c", 'for kv; do gsettings set org.gnome.desktop.interface "${kv%%=*}" "${kv#*=}"; done',
+                             "sh"].concat(pairs)
+        gtkWriter.running = true
+    }
+    Process {
+        id: gtkWriter
+        onExited: gtkReader.running = true
+    }
+    Process {
+        id: gtkReader
+        running: true
+        command: ["sh", "-c", "for k in gtk-theme color-scheme icon-theme; do printf '%s=' \"$k\"; gsettings get org.gnome.desktop.interface \"$k\"; done"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const now = {}
+                for (const line of text.split("\n")) {
+                    const m = /^(gtk-theme|color-scheme|icon-theme)='([A-Za-z0-9-]*)'$/.exec(line.trim())
+                    if (m)
+                        now[m[1]] = m[2]
+                }
+                root.gtkNow = now
+                // (the first read applies the flavor; a read after a write
+                // only when something changed meanwhile, never in a loop)
+                const first = !root.gtkRead
+                root.gtkRead = true
+                if (first || root.gtkAgain) {
+                    root.gtkAgain = false
+                    root.applyGtk(root.themeColors(SettingsStore.values))
+                }
+            }
+        }
+    }
+
     function applyCursor() {
+        // (with the screen locked it waits: applied again at unlocking)
+        if (locked)
+            return
         const theme = SettingsStore.get("cursorTheme")
         const size = SettingsStore.get("cursorSize")
         if (!SystemLists.has("cursorThemes", theme) || !Schema.KEYS.cursorSize.options.some(o => o.value === size))

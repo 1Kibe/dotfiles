@@ -1,5 +1,6 @@
 import QtQuick
 import qs.theme
+import "backdrop.js" as Ink
 
 // Password pill of the lock and login screens: lock icon, three dots while
 // something is typed (never how many characters), the Enter arrow, and the
@@ -136,7 +137,7 @@ Column {
             anchors.centerIn: input
             visible: !root.hasText && !root.othersTyping && !root.checking
             text: root.lockedOut ? "Aguarde" : "Senha"
-            color: Theme.fg4
+            color: Theme.lockHint
             font.family: Theme.font
             font.pixelSize: 15
         }
@@ -230,29 +231,49 @@ Column {
         }
     }
 
+    // Over a picture, the screen hands a function giving what is behind an
+    // item (lock/Backdrop range; null while not read); null: a plain
+    // background. The messages under the pill keep their red and yellow, in
+    // the tone of that color that reads there (lock/backdrop.js alert)
+    property var rangeOf: null
+    function alertInk(color, item) {
+        if (rangeOf === null)
+            return null
+        const tones = Ink.tones(String(Theme.text), String(Theme.bgHard))
+        return Ink.alert(String(color), rangeOf(item), 4.5, tones.light, tones.dark)
+    }
+
     // One fixed line under the pill: never PAM's own text
-    Text {
+    HaloText {
+        id: message
         anchors.horizontalCenter: parent.horizontalCenter
         // Never narrower than the lock's: the long message fits in one line
         width: Math.max(root.fieldWidth, Theme.lockFieldWidth) + 80
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.WordWrap
-        textFormat: Text.PlainText
         visible: text !== ""
         text: root.error === "wrong" ? "Senha incorreta"
             : root.error === "tooMany" ? `Muitas tentativas erradas. Tente de novo em ${root.retryMinutes} min.`
             : root.error === "unknown" ? "Não foi possível verificar a senha"
             : ""
-        color: root.error === "tooMany" ? Theme.yellow : Theme.red
+        readonly property color base: root.error === "tooMany" ? Theme.yellow : Theme.red
+        readonly property var ink: { message.x; message.y; message.width; message.height; return root.alertInk(base, message) }
+        color: ink ? ink.text : base
+        haloColor: ink ? ink.halo : Theme.bgHard
+        haloAlpha: ink ? ink.alpha : 0
         font.family: Theme.font
         font.pixelSize: 14
     }
 
-    Text {
+    HaloText {
+        id: caps
         anchors.horizontalCenter: parent.horizontalCenter
         visible: root.capsLock
         text: "󰌎  Caps Lock ligado"
-        color: Theme.yellow
+        readonly property var ink: { caps.x; caps.y; caps.width; return root.alertInk(Theme.yellow, caps) }
+        color: ink ? ink.text : Theme.yellow
+        haloColor: ink ? ink.halo : Theme.bgHard
+        haloAlpha: ink ? ink.alpha : 0
         font.family: Theme.font
         font.pixelSize: 14
     }
