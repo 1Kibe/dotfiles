@@ -55,6 +55,20 @@ Singleton {
     property color ansi5: "#b16286"
     property color ansi6: "#689d6a"
     property color ansi7: "#a89984"
+    // The material OLED (state/SettingsApply writes these with the theme):
+    // oled is on only for a dark flavor; line is the separator and the thin
+    // border, highlight a selection in the terminal tools, rowFill the chosen
+    // row in lazygit. Without the material they are today's roles.
+    property bool oled: false
+    property color line: bg2
+    property color highlight: bg2
+    property color rowFill: bg1
+    // The thin border of the shell's panels (0 draws none): the OLED has no shadows
+    readonly property int panelLineWidth: oled ? 1 : 0
+    // A background's alpha, whole when the material is OLED
+    function solid(a) {
+        return oled ? 1 : a
+    }
 
     // Bar: one strip glued to the top edge, bottom corners rounded.
     // Translucent: Hyprland blurs what is behind it (layer rule
@@ -64,7 +78,7 @@ Singleton {
     property real barOpacity: 0.85
     readonly property color barFill: root.alpha(bgHard, barOpacity)
     readonly property color veil: root.alpha(fg, 0.08)   // hover
-    readonly property color islandFill: root.alpha(bg, 0.9)   // center island while music plays
+    readonly property color islandFill: root.alpha(bg, root.solid(0.9))   // center island while music plays
     readonly property color coverShade: root.alpha(bgHard, 0.55)  // over the blurred cover (island)
     readonly property color panelShade: root.alpha(bgHard, 0.6)   // over the blurred cover (music panel)
     readonly property color danger: root.alpha(red, 0.18)   // armed power action
@@ -154,8 +168,8 @@ Singleton {
     // strip): the dimming, the fill, a card's fill, a pin's border, the
     // corners and a card's size
     readonly property color dim: Qt.rgba(0, 0, 0, 0.35)
-    readonly property color stripFill: root.alpha(bgHard, 0.94)
-    readonly property color cardFill: root.alpha(bg1, 0.55)
+    readonly property color stripFill: root.alpha(bgHard, root.solid(0.94))
+    readonly property color cardFill: root.alpha(bg1, root.solid(0.55))
     readonly property color pinBorder: root.alpha(yellow, 0.75)
     readonly property int stripRadius: 14
     readonly property int cardSize: 200
@@ -291,8 +305,8 @@ Singleton {
     // bgHard, else the text
     readonly property color lockHint: contrast(fg2, bgHard) >= 4.5 ? fg2 : text
     readonly property real lockFillAlpha: solidFor(bgHard, [text, lockHint])
-    readonly property color lockFieldFill: root.alpha(bgHard, Math.max(0.75, lockFillAlpha))
-    readonly property color lockPillFill: root.alpha(bgHard, Math.max(0.6, lockFillAlpha))
+    readonly property color lockFieldFill: root.alpha(bgHard, root.solid(Math.max(0.75, lockFillAlpha)))
+    readonly property color lockPillFill: root.alpha(bgHard, root.solid(Math.max(0.6, lockFillAlpha)))
     readonly property real lockLockedOpacity: 0.55   // the field while locked out (too many attempts)
     readonly property int spinnerPeriod: 900        // one turn of the "Conferindo…" spinner, ms
 

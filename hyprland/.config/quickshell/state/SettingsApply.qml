@@ -6,6 +6,7 @@ import Quickshell.Io
 import qs.theme
 import "../settings/appearance.js" as Appearance
 import "../theme/palettes.js" as Palettes
+import "../theme/materials.js" as Materials
 import "../settings/serialize.js" as Serialize
 import "../settings/schema.js" as Schema
 import "../settings/kitty.js" as Kitty
@@ -123,7 +124,7 @@ Singleton {
         if (!ThemeCatalog.ready || (ThemeCatalog.isOwnTheme(v.theme) && !ThemeCatalog.ownRead))
             return null
         const theme = ThemeCatalog.get(v.theme) ?? ThemeCatalog.get(SettingsStore.defaults.theme)
-        return theme === null ? null : Palettes.resolve(theme, v.flavor, v.accent)
+        return theme === null ? null : Materials.applyMaterial(Palettes.resolve(theme, v.flavor, v.accent), v.material)
     }
     // The accent an option gives with the chosen theme and flavor (the
     // accent's color dots): the theme's own pair for "padrao"
@@ -144,11 +145,19 @@ Singleton {
         Theme.accentLight = c.accentLight
         Theme.onAccent = c.onAccent
         Theme.onAccentLight = c.onAccentLight
+        // The material's roles (today's roles with "solid") and whether it is on
+        Theme.line = c.line
+        Theme.highlight = c.highlight
+        Theme.rowFill = c.rowFill
+        Theme.oled = c.material.active === true
         Theme.dark = c.escuro !== false
         syntaxTheme = c.syntaxTheme
     }
     // delta's syntax theme of the flavor (checked again by lazygit.js)
     property string syntaxTheme: "gruvbox-dark"
+    // The material OLED is chosen but not in use (a light flavor): the page says so
+    // and the choice stays stored (set by applyAppearance from the colors it applies)
+    property bool oledIdle: false
 
     // The store's choices into the Theme (a font this machine does not have
     // keeps the default), then the Hyprland file
@@ -162,6 +171,7 @@ Singleton {
                                      : Appearance.accentPair(v.accent, palette())
         if (colors !== null) {
             writeTheme(colors)
+            oledIdle = SettingsStore.get("material") === "oled" && colors.material.active !== true
             applyGtk(colors)
             // Kitty's, btop's, lazygit's and rofi's colors, the accent
             // among them: only from a theme read (before, they would get the
@@ -178,7 +188,8 @@ Singleton {
             Theme.accentLight = pair.light
             Theme.onAccent = Theme.onAccentLight = Theme.bgHard
         }
-        Theme.barOpacity = v.barOpacity
+        // (held whole while the OLED is on; the stored value comes back after it)
+        Theme.barOpacity = Theme.oled ? 1 : v.barOpacity
         Theme.barHeight = v.barHeight
         moveBar(v.barPosition === "bottom")
         Theme.radius = v.radius
