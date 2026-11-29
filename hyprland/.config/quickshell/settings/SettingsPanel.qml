@@ -189,6 +189,9 @@ Item {
             flareRight: true
             roundBottomLeft: false
             roundBottomRight: false
+            // (on the screen's left edge, down to its far edge)
+            leftOnEdge: true
+            bottomOnEdge: true
             bodyWidth: root.panelWidth
             bodyHeight: root.roomHeight
             progress: root.progress

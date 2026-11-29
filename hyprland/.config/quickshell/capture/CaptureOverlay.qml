@@ -601,7 +601,9 @@ Scope {
                         height: sizeText.implicitHeight + 6
                         radius: 6
                         color: Theme.stripFill
-                        border.width: Theme.panelLineWidth
+                        // (a selection from the screen's edge puts the label on it:
+                        // then no thin border, which would run along the edge)
+                        border.width: x > 0.5 && x + width < win.width - 0.5 && y > 0.5 ? Theme.panelLineWidth : 0
                         border.color: Theme.line
 
                         Text {

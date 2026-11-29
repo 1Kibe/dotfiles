@@ -85,6 +85,8 @@ Item {
         id: shape
         anchors.fill: parent
         edge: root.fromTop ? "top" : "bottom"
+        // (it grows from the screen's own edge: its seam is that edge)
+        junctionOnEdge: true
         bodyWidth: root.panelWidth
         bodyHeight: root.bodyHeight
         progress: root.progress
