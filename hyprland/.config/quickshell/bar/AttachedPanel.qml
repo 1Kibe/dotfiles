@@ -71,6 +71,15 @@ Item {
     readonly property real bodyLeft: shape.bodyX
     // The visible body's edge away from the bar (where it grows to)
     readonly property real bodyFarEdge: mirrored ? junctionY - shape.visibleHeight : junctionY + shape.visibleHeight
+    // That edge on the screen's own far edge (a body as tall as the screen
+    // lets it): the thin border of the OLED material leaves it out
+    readonly property bool farEdgeOnScreen: {
+        if (!frame || !frame.screen)
+            return false
+        const top = mirrored ? frame.screen.height - frame.height : 0
+        const at = top + y + bodyFarEdge
+        return mirrored ? at <= 0.5 : at >= frame.screen.height - 0.5
+    }
     // Its outline (SVG path), at (x, y) in the frame: Print's overlay keeps
     // its veil out of it (bar/CapturePanel)
     readonly property alias outline: shape.outline
@@ -364,6 +373,9 @@ Item {
         edge: root.mirrored ? "bottom" : "top"
         flareLeft: !root.atLeftEnd
         flareRight: !root.atRightEnd
+        leftOnEdge: root.edgeSide === "left"
+        rightOnEdge: root.edgeSide === "right"
+        bottomOnEdge: root.farEdgeOnScreen
         // A drawer of a screen edge: its bottom corner on that edge is square
         roundBottomLeft: root.edgeSide !== "left"
         roundBottomRight: root.edgeSide !== "right"

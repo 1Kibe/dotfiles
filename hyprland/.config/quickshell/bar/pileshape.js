@@ -41,14 +41,21 @@ function columnPath(W, col, top, botR, R, s, info) {
     const last = col[col.length - 1]
     const ye = last.y + last.h
     let d = ""
+    // l: the same column as an open line that leaves out the seam on the bar's
+    // edge and the side on the screen's edge (the thin border of the OLED
+    // material), half a pixel inside (a 1 px line on whole pixels)
+    let l = ""
+    const k = 0.5
     // Start where the top meets the screen's edge (attached: at the far end
     // of the concave corner, on the bar's edge)
     const ra = top.attached ? Corners.reach(top.r, s) : 0
     d += top.attached ? `M ${first.x - ra} ${first.y} L ${W} ${first.y} ` : `M ${W} ${first.y} `
     // Down the screen's edge, along the bottom to the bottom-left corner
     d += `L ${W} ${ye} `
+    l += `M ${W} ${ye - k} `
     const rb = Math.min(botR, reachToRadius(last.h / 2, s), reachToRadius((W - last.x) / 2, s))
     d += Corners.corner(last.x, ye, -1, 0, 0, -1, rb, s)
+    l += Corners.corner(last.x + k, ye - k, -1, 0, 0, -1, rb, s)
     const steps = []
     // Up the left side: a step where the width changes
     for (let i = col.length - 1; i > 0; i--) {
@@ -63,18 +70,26 @@ function columnPath(W, col, top, botR, R, s, info) {
         const dir = dx > 0 ? 1 : -1
         d += Corners.corner(n.x, y, 0, -1, dir, 0, r, s)
         d += Corners.corner(c.x, y, dir, 0, 0, -1, r, s)
+        l += Corners.corner(n.x + k, y, 0, -1, dir, 0, r, s)
+        l += Corners.corner(c.x + k, y, dir, 0, 0, -1, r, s)
     }
     // The top-left corner: concave into the bar's edge, or convex
-    if (top.attached)
+    if (top.attached) {
         d += Corners.corner(first.x, first.y, 0, -1, -1, 0, top.r, s)
-    else
+        l += Corners.corner(first.x + k, first.y, 0, -1, -1, 0, top.r, s)
+    } else {
         d += Corners.corner(first.x, first.y, 0, -1, 1, 0, top.r, s)
+        l += Corners.corner(first.x + k, first.y + k, 0, -1, 1, 0, top.r, s)
+        // A top that is not on the bar has a free edge back to the screen's edge
+        l += `L ${W} ${first.y + k} `
+    }
     if (info)
         info.push({ top: top.attached ? -top.r : top.r, bottom: rb, steps: steps })
-    return d + "Z "
+    return { d: d + "Z ", l: l }
 }
 
-// The whole pile: { path, lowest, attached, radii }; radii: by column, the
+// The whole pile: { path, line, lowest, attached, radii }; line: the open
+// border of every column (columnPath); radii: by column, the
 // top corner's radius (negative: the concave one on the bar), the bottom
 // one's and the steps' (for the tests). junction: the bar's edge; R:
 // the corners' radius; topR: the concave corner's radius now (it grows as
@@ -82,6 +97,7 @@ function columnPath(W, col, top, botR, R, s, info) {
 function outline(W, rows, junction, R, topR, s) {
     const cols = columns(rows, W)
     let d = ""
+    let line = ""
     let lowest = 0
     let attached = false
     const radii = []
@@ -99,8 +115,10 @@ function outline(W, rows, junction, R, topR, s) {
         } else {
             top = { attached: false, r: Math.max(0, Math.min(R, 2 * gapTop, reachToRadius(first.h / 2, s), reachToRadius((W - first.x) / 2, s))) }
         }
-        d += columnPath(W, col, top, Math.min(R, 2 * gapBot), R, s, radii)
+        const p = columnPath(W, col, top, Math.min(R, 2 * gapBot), R, s, radii)
+        d += p.d
+        line += p.l
         lowest = Math.max(lowest, last.y + last.h)
     })
-    return { path: d, lowest: lowest, attached: attached, radii: radii }
+    return { path: d, line: line, lowest: lowest, attached: attached, radii: radii }
 }

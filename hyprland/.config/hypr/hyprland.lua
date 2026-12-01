@@ -121,7 +121,7 @@ end
 -- out
 local SETTINGS_OPTIONS = {
   general = { col = { active_border = "gradient", inactive_border = true } },
-  decoration = { rounding = true },
+  decoration = { rounding = true, inactive_opacity = true, shadow = { enabled = true } },
   misc = { background_color = true },
   input = {
     kb_layout = true, kb_variant = true, repeat_rate = true, repeat_delay = true, numlock_by_default = true,
@@ -177,9 +177,12 @@ local settings = { hl = {
       refused("env " .. tostring(name))
     end
   end,
+  -- Only the blur of the shell's own layers, each by its fixed name and
+  -- namespace: the bar's glass and Super+T's carousel (off with the OLED material)
   layer_rule = function(r)
-    if type(r) == "table" and r.name == "settings-glass" and type(r.match) == "table"
-        and r.match.namespace == "^(quickshell-bar)$" and type(r.blur) == "boolean" then
+    local layers = { ["settings-glass"] = "^(quickshell-bar)$", ["settings-profiles-blur"] = "^(quickshell-profiles)$" }
+    if type(r) == "table" and type(r.name) == "string" and layers[r.name] ~= nil and type(r.match) == "table"
+        and r.match.namespace == layers[r.name] and type(r.blur) == "boolean" then
       hl.layer_rule({ name = r.name, match = { namespace = r.match.namespace }, blur = r.blur })
     else
       refused("layer_rule")

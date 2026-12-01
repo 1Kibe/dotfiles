@@ -151,13 +151,25 @@ function alert(hex, range, least, light, dark) {
         const pick = d === null ? l : l === null ? d : (d.step <= l.step ? d : l)
         return { text: pick.color, halo: pick === l ? dark : light, alpha: 0 }
     }
-    // Neither: the deep and the light tone of the hue, the better one, with
-    // the least halo in the flavor's other tone
+    // Neither: the deep tone of the hue with a halo in the flavor's light
+    // tone, or the light tone of the hue with a halo in the dark one; the one
+    // that reaches `least` with less halo (a flavor's light tone can be too
+    // dim for the deep red, Solarized's), else the one that reads better
     const [L0, C0, H] = toOklch(hex)
-    const deep = atLightness(0.32, C0, H), high = atLightness(0.9, C0, H)
-    const useHigh = worst(luminance(high), range) >= worst(luminance(deep), range)
-    const text = useHigh ? high : deep, halo = useHigh ? dark : light
-    return { text: text, halo: halo, alpha: haloAlphaFor(text, halo, range, least) }
+    const options = [{ text: atLightness(0.32, C0, H), halo: light }, { text: atLightness(0.9, C0, H), halo: dark }]
+        .map(o => Object.assign(o, { alpha: haloAlphaFor(o.text, o.halo, range, least) }))
+        .map(o => Object.assign(o, { reach: haloed(o.text, o.halo, o.alpha, range) }))
+    const ok = options.filter(o => o.reach >= least).sort((x, y) => x.alpha - y.alpha)
+    const best = ok.length > 0 ? ok[0] : options.sort((x, y) => y.reach - x.reach)[0]
+    return { text: best.text, halo: best.halo, alpha: best.alpha }
+}
+// The text's worst contrast over the picture with the halo laid over it
+function haloed(text, halo, alpha, range) {
+    const t = luminance(text), h = rgb(halo)
+    return Math.min(...[range.lo, range.hi].map(l => {
+        const g = grayOf(l)
+        return ratio(t, luminanceRgb(h.map(c => c * alpha + g * (1 - alpha))))
+    }))
 }
 // haloAlpha with another target (the large icons: 3)
 function haloAlphaFor(text, halo, range, least) {

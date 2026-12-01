@@ -274,22 +274,30 @@ Singleton {
         const change = current
         current = null
         settleFrames = 0
+        // (whether this change turns the OLED material on or off: then the frame
+        // also waits for Hyprland's file, the shadows and windows' opacity)
+        const oledBefore = Theme.oled === true
         safely(change)
+        settle.oledFlip = (Theme.oled === true) !== oledBefore
         settle.waited = 0
         settle.restart()
     }
     // The new wallpaper on screen (checked every 16 ms, 1.5 s at most; at
     // least two frames shown under the photo, so the new colors are drawn
-    // beneath it, or 100 ms when the frames do not say)
+    // beneath it, or 100 ms when the frames do not say); a change that turns
+    // the OLED material on or off also waits for Hyprland's file saved and read
+    // (SettingsApply.hyprQuiet): the windows' shadows and opacity change with it
     Timer {
         id: settle
         property int waited: 0
+        property bool oledFlip: false
         interval: 16
         repeat: true
         onTriggered: {
             waited += interval
             const drawn = root.settleFrames >= 2 || waited >= 100
-            if (drawn && (root.wallpapersSettled() || waited >= 1500)) {
+            const hyprland = !oledFlip || SettingsApply.hyprQuiet
+            if (drawn && ((root.wallpapersSettled() && hyprland) || waited >= 1500)) {
                 stop()
                 root.phase = "reveal"
             }

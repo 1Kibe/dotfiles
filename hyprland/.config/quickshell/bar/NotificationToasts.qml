@@ -614,6 +614,13 @@ Item {
             strokeWidth: -1
             PathSvg { path: root.outline.path }
         }
+        ShapePath {
+            fillColor: "transparent"
+            strokeColor: Theme.line
+            strokeWidth: Theme.panelLineWidth > 0 ? Theme.panelLineWidth : -1
+            capStyle: ShapePath.FlatCap
+            PathSvg { path: root.outline.line }
+        }
     }
 
     // ── Clicks only where the pile is (nothing while hidden) ──

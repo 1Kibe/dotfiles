@@ -31,11 +31,22 @@ Shape {
     preferredRendererType: Shape.CurveRenderer
 
     ShapePath {
-        strokeWidth: 0
+        strokeWidth: -1
         strokeColor: "transparent"
         fillColor: root.fillColor
         PathSvg {
             path: Curve.path(root.edge, root.bodyTop, root.bodyHeight, root.bodyWidth, root.m)
+        }
+    }
+    // The thin border of the OLED material, only once it is open: an open line
+    // that leaves out the screen's edge (minimize/stripcurve.js line)
+    ShapePath {
+        fillColor: "transparent"
+        strokeColor: Theme.line
+        strokeWidth: root.open >= 0.5 && Theme.panelLineWidth > 0 ? Theme.panelLineWidth : -1
+        capStyle: ShapePath.FlatCap
+        PathSvg {
+            path: Curve.line(root.edge, root.bodyTop, root.bodyHeight, root.bodyWidth, root.m)
         }
     }
 }

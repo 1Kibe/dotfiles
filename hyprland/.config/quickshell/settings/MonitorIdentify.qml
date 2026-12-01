@@ -35,7 +35,7 @@ Variants {
         Rectangle {
             anchors.fill: parent
             radius: Theme.radius * 2
-            color: Theme.alpha(Theme.bg, 0.92)
+            color: Theme.alpha(Theme.bg, Theme.solid(0.92))
             border.width: 2
             border.color: Theme.accent
             Text {

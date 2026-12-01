@@ -6,24 +6,25 @@
 // and by the tests.
 
 // btop key -> Theme role. Graphs go green -> yellow -> red, titles in the
-// accent's light tone, boxes and lines in a discreet bg2; the background is
-// the terminal's (theme_background = false in btop.conf).
+// accent's light tone, boxes and lines in a discreet line color (bg2 without
+// the OLED material); the background is the terminal's (theme_background =
+// false in btop.conf).
 var ROLES = [
     ["main_bg", "bgHard"],
     ["main_fg", "fg"],
     ["title", "accentLight"],
     ["hi_fg", "yellow"],
-    ["selected_bg", "bg2"],
+    ["selected_bg", "highlight"],
     ["selected_fg", "fg"],
     ["inactive_fg", "gray"],
     ["graph_text", "fg4"],
     ["meter_bg", "bg1"],
     ["proc_misc", "aqua"],
-    ["cpu_box", "bg2"],
-    ["mem_box", "bg2"],
-    ["net_box", "bg2"],
-    ["proc_box", "bg2"],
-    ["div_line", "bg2"],
+    ["cpu_box", "line"],
+    ["mem_box", "line"],
+    ["net_box", "line"],
+    ["proc_box", "line"],
+    ["div_line", "line"],
     ["temp_start", "green"],
     ["temp_mid", "yellow"],
     ["temp_end", "red"],

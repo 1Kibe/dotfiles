@@ -6,6 +6,7 @@ import Quickshell.Io
 import qs.theme
 import "../settings/appearance.js" as Appearance
 import "../theme/palettes.js" as Palettes
+import "../theme/materials.js" as Materials
 import "../settings/serialize.js" as Serialize
 import "../settings/schema.js" as Schema
 import "../settings/kitty.js" as Kitty
@@ -15,6 +16,7 @@ import "../settings/mpv.js" as Mpv
 import "../settings/swayimg.js" as Swayimg
 import "../settings/input.js" as Input
 import "../settings/lazygit.js" as Lazygit
+import "../settings/gtkcss.js" as Gtkcss
 import "../settings/gestures.js" as Gestures
 import "../settings/validate.js" as Validate
 import "../settings/gitwrite.js" as GitWrite
@@ -123,7 +125,7 @@ Singleton {
         if (!ThemeCatalog.ready || (ThemeCatalog.isOwnTheme(v.theme) && !ThemeCatalog.ownRead))
             return null
         const theme = ThemeCatalog.get(v.theme) ?? ThemeCatalog.get(SettingsStore.defaults.theme)
-        return theme === null ? null : Palettes.resolve(theme, v.flavor, v.accent)
+        return theme === null ? null : Materials.applyMaterial(Palettes.resolve(theme, v.flavor, v.accent), v.material)
     }
     // The accent an option gives with the chosen theme and flavor (the
     // accent's color dots): the theme's own pair for "padrao"
@@ -144,11 +146,19 @@ Singleton {
         Theme.accentLight = c.accentLight
         Theme.onAccent = c.onAccent
         Theme.onAccentLight = c.onAccentLight
+        // The material's roles (today's roles with "solid") and whether it is on
+        Theme.line = c.line
+        Theme.highlight = c.highlight
+        Theme.rowFill = c.rowFill
+        Theme.oled = c.material.active === true
         Theme.dark = c.escuro !== false
         syntaxTheme = c.syntaxTheme
     }
     // delta's syntax theme of the flavor (checked again by lazygit.js)
     property string syntaxTheme: "gruvbox-dark"
+    // The material OLED is chosen but not in use (a light flavor): the page says so
+    // and the choice stays stored (set by applyAppearance from the colors it applies)
+    property bool oledIdle: false
 
     // The store's choices into the Theme (a font this machine does not have
     // keeps the default), then the Hyprland file
@@ -162,7 +172,9 @@ Singleton {
                                      : Appearance.accentPair(v.accent, palette())
         if (colors !== null) {
             writeTheme(colors)
+            oledIdle = SettingsStore.get("material") === "oled" && colors.material.active !== true
             applyGtk(colors)
+            applyGtkCss(colors)
             // Kitty's, btop's, lazygit's and rofi's colors, the accent
             // among them: only from a theme read (before, they would get the
             // repo's default and then the chosen one; with no catalog at all
@@ -178,7 +190,8 @@ Singleton {
             Theme.accentLight = pair.light
             Theme.onAccent = Theme.onAccentLight = Theme.bgHard
         }
-        Theme.barOpacity = v.barOpacity
+        // (held whole while the OLED is on; the stored value comes back after it)
+        Theme.barOpacity = Theme.oled ? 1 : v.barOpacity
         Theme.barHeight = v.barHeight
         moveBar(v.barPosition === "bottom")
         Theme.radius = v.radius
@@ -198,7 +211,8 @@ Singleton {
         try {
             // (the theme's surfaces only once a theme is read: before, look.lua's)
             text = Appearance.hyprLua(v, pair, SystemLists.has("cursorThemes", v.cursorTheme), Serialize.luaValue,
-                                      colors !== null ? { bg2: colors.roles.bg2, bgDeep: colors.roles.bgDeep } : undefined)
+                                      colors !== null ? { bg2: colors.line, bgDeep: colors.roles.bgDeep,
+                                                          oled: colors.material.active === true } : undefined)
                    + areasLua(v)
         } catch (e) {
             failed("accent", "Não deu para aplicar no Hyprland")
@@ -220,6 +234,7 @@ Singleton {
         if (text === hyprWanted)
             return
         hyprWanted = text
+        hyprPending = true
         hyprTimer.restart()
     }
 
@@ -284,6 +299,27 @@ Singleton {
     // nothing is written or reloaded: the unlock writes what is waiting.
     // The folder is the repo's (stow); the file is in its .gitignore.
     property string hyprWanted: ""
+    // A new Hyprland text is wanted and not yet saved (or refused); hyprQuiet: it
+    // has been saved for 150 ms, the time Hyprland takes to read it and repaint
+    // (SwapState waits for it when a change turns the OLED material on or off)
+    property bool hyprPending: false
+    property bool hyprQuiet: true
+    onHyprPendingChanged: {
+        hyprQuiet = false
+        if (!hyprPending)
+            hyprQuietTimer.restart()
+        else
+            hyprQuietTimer.stop()
+    }
+    Timer {
+        id: hyprQuietTimer
+        interval: 150
+        onTriggered: root.hyprQuiet = true
+    }
+    // While a frozen frame covers the screen the file is written at once, so the
+    // shadows, the windows' opacity and the borders change under the frame and
+    // not after it leaves; otherwise the slider's debounce
+    readonly property int hyprDelay: SwapState.covering ? 0 : 500
     property bool hyprLoaded: false
     readonly property bool locked: LockState.locked || LockState.wanted
     onLockedChanged: {
@@ -298,18 +334,21 @@ Singleton {
             writeSwayimg()
             applyCursor()
             applyGtk(themeColors(SettingsStore.values))
+            writeGtkCss()
         }
     }
     Timer {
         id: hyprTimer
-        interval: 500
+        interval: root.hyprDelay
         onTriggered: root.writeHypr()
     }
     function writeHypr() {
         if (!hyprLoaded || hyprWanted === "" || locked)
             return
-        if (hyprView.text() === hyprWanted)
+        if (hyprView.text() === hyprWanted) {
+            hyprPending = false
             return
+        }
         // The write follows a link: the file must be missing or a plain file
         // (settings/serialize.js writeCheck), else nothing is written
         if (hyprStat.running) {
@@ -337,8 +376,10 @@ Singleton {
             }
         }
         onExited: (code, status) => {
-            if (timedOut || status !== 0 || !Serialize.mayWrite(code))
+            if (timedOut || status !== 0 || !Serialize.mayWrite(code)) {
+                root.hyprPending = false
                 root.failed("accent", "O arquivo de configurações do Hyprland é um link ou não pôde ser conferido: nada foi gravado")
+            }
             else if (hyprView.text() !== root.hyprWanted && !root.locked)
                 hyprView.setText(root.hyprWanted)
             if (root.hyprStatAgain) {
@@ -368,8 +409,14 @@ Singleton {
             root.hyprLoaded = true
             root.writeHypr()
         }
-        onSaved: Quickshell.execDetached(["hyprctl", "reload"])
-        onSaveFailed: root.failed("accent", "Não deu para salvar a configuração do Hyprland")
+        onSaved: {
+            root.hyprPending = false
+            Quickshell.execDetached(["hyprctl", "reload"])
+        }
+        onSaveFailed: {
+            root.hyprPending = false
+            root.failed("accent", "Não deu para salvar a configuração do Hyprland")
+        }
     }
 
     // ── Gestos (settings/gestures.js) ──
@@ -691,7 +738,7 @@ Singleton {
         // (a color that does not pass keeps the file as it was)
         try {
             kittyWanted = Kitty.colorsConf({
-                bgHard: Theme.bgHard, fg: Theme.fg, bg2: Theme.bg2, gray: Theme.gray, red: Theme.red,
+                bgHard: Theme.bgHard, fg: Theme.fg, bg2: Theme.bg2, highlight: Theme.highlight, gray: Theme.gray, red: Theme.red,
                 green: Theme.green, yellow: Theme.yellow, blue: Theme.blue, purple: Theme.purple, aqua: Theme.aqua,
                 orange: Theme.orange, accentLight: Theme.accentLight,
                 ansi0: Theme.ansi0, ansi1: Theme.ansi1, ansi2: Theme.ansi2, ansi3: Theme.ansi3, ansi4: Theme.ansi4,
@@ -775,7 +822,8 @@ Singleton {
         // (a color that does not pass keeps the file as it was)
         try {
             btopWanted = Btop.themeText({
-                bgHard: Theme.bgHard, bg1: Theme.bg1, bg2: Theme.bg2, fg: Theme.fg, fg4: Theme.fg4, gray: Theme.gray,
+                bgHard: Theme.bgHard, bg1: Theme.bg1, bg2: Theme.bg2, line: Theme.line, highlight: Theme.highlight,
+                fg: Theme.fg, fg4: Theme.fg4, gray: Theme.gray,
                 red: Theme.red, green: Theme.green, yellow: Theme.yellow, orange: Theme.orange, blue: Theme.blue,
                 purple: Theme.purple, aqua: Theme.aqua, accentLight: Theme.accentLight
             })
@@ -840,6 +888,7 @@ Singleton {
     function applyLazygit() {
         const colors = {
             bgHard: String(Theme.bgHard), bg1: String(Theme.bg1), bg2: String(Theme.bg2), fg: String(Theme.fg),
+            line: String(Theme.line), rowFill: String(Theme.rowFill),
             gray: String(Theme.gray), red: String(Theme.red), green: String(Theme.green), yellow: String(Theme.yellow),
             blue: String(Theme.blue), aqua: String(Theme.aqua), accentLight: String(Theme.accentLight)
         }
@@ -1002,6 +1051,80 @@ Singleton {
                     root.gtkAgain = false
                     root.applyGtk(root.themeColors(SettingsStore.values))
                 }
+            }
+        }
+    }
+
+    // ── GTK's colors for the OLED material (settings/gtkcss.js) ──
+    // gtk-4.0/gtk.css and gtk-3.0/gtk.css under the config home, one after the
+    // other by a fixed script that checks the folder, never touches a file that is
+    // not the shell's own (gtkForeign says one was found) and writes only when the
+    // text changes. GTK reads them when an app opens: apps already open do not
+    // change. Never with the screen locked (written again at unlocking).
+    readonly property string gtkConfigHome: Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config"
+    property var gtkJobs: []
+    property int gtkIndex: 0
+    property string gtkText: ""
+    property bool gtkForeign: false
+    property bool gtkSawForeign: false
+    property bool gtkCssAgain: false
+    function applyGtkCss(colors) {
+        if (colors === null)
+            return
+        const active = colors.material.active === true
+        try {
+            const c = { bgHard: colors.roles.bgHard, bg1: colors.roles.bg1, fg: colors.roles.fg, line: colors.line }
+            gtkJobs = Gtkcss.FILES.map(f => ({ dir: `${gtkConfigHome}/${f.dir}`, rel: f.rel, active: active,
+                                               text: active ? Gtkcss.cssText(c, f.kind) : Gtkcss.markerOnly() }))
+        } catch (e) {
+            return
+        }
+        writeGtkCss()
+    }
+    function writeGtkCss() {
+        if (locked || gtkJobs.length === 0)
+            return
+        if (gtkCss.running) {
+            gtkCssAgain = true
+            return
+        }
+        gtkIndex = 0
+        gtkSawForeign = false
+        gtkRun()
+    }
+    function gtkRun() {
+        const job = gtkJobs[gtkIndex]
+        gtkText = job.text
+        gtkCss.command = ["sh", "-c", Gtkcss.SCRIPT, "sh", job.dir, Quickshell.shellPath("."), job.rel,
+                          job.active ? "1" : "0", Gtkcss.MARKER]
+        gtkCss.stdinEnabled = true
+        gtkCss.running = true
+    }
+    Process {
+        id: gtkCss
+        // The text goes in by stdin, never as an argument; its error output is
+        // dropped, never left for the log
+        stderr: StdioCollector {}
+        onRunningChanged: {
+            if (running) {
+                write(root.gtkText)
+                stdinEnabled = false
+            }
+        }
+        onExited: code => {
+            if (code === 20)
+                root.gtkSawForeign = true
+            else if (code !== 0 && code !== 21)
+                root.failed("material", "Não deu para gravar as cores do GTK")
+            if (root.gtkIndex + 1 < root.gtkJobs.length && !root.locked) {
+                root.gtkIndex += 1
+                root.gtkRun()
+                return
+            }
+            root.gtkForeign = root.gtkSawForeign
+            if (root.gtkCssAgain) {
+                root.gtkCssAgain = false
+                root.writeGtkCss()
             }
         }
     }

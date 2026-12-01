@@ -601,6 +601,10 @@ Scope {
                         height: sizeText.implicitHeight + 6
                         radius: 6
                         color: Theme.stripFill
+                        // (a selection from the screen's edge puts the label on it:
+                        // then no thin border, which would run along the edge)
+                        border.width: x > 0.5 && x + width < win.width - 0.5 && y > 0.5 ? Theme.panelLineWidth : 0
+                        border.color: Theme.line
 
                         Text {
                             id: sizeText
@@ -639,6 +643,8 @@ Scope {
                         height: annotateHint.implicitHeight + 8
                         radius: height / 2
                         color: Theme.stripFill
+                        border.width: Theme.panelLineWidth
+                        border.color: Theme.line
                         visible: annotatePanel.visible && annotate.hint !== ""
                         opacity: annotatePanel.progress
 

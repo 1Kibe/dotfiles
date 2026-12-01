@@ -3,6 +3,7 @@ import qs.theme
 import qs.state
 import "../ui"
 import "../../theme/palettes.js" as Palettes
+import "../../theme/materials.js" as Materials
 
 // Configurações → Temas: one miniature per theme of the catalog, each in the
 // flavor chosen now (or its first one when it has not that one) and the
@@ -48,15 +49,16 @@ Item {
     implicitHeight: grid.implicitHeight + newButton.height + 12 + (refusal.visible ? refusal.implicitHeight + 8 : 0)
     // A change of theme, flavor or accent refused while the monitors or the
     // keyboard are applied (state/SwapState): said here, at the top of the
-    // page those three are on
+    // page those three are on; a "Salvar e aplicar" of the theme editor
+    // refused says the theme is saved (ThemeCatalog.applyRefused)
     Text {
         id: refusal
-        visible: SwapState.refusal !== ""
+        visible: SwapState.refusal !== "" || ThemeCatalog.applyRefused !== ""
         anchors.bottom: newButton.top
         anchors.bottomMargin: 8
         width: parent.width
         wrapMode: Text.WordWrap
-        text: SwapState.refusal
+        text: ThemeCatalog.applyRefused !== "" ? ThemeCatalog.applyRefused : SwapState.refusal
         textFormat: Text.PlainText
         color: Theme.yellow
         font.family: Theme.fontPanels
@@ -83,7 +85,8 @@ Item {
             ThemeThumb {
                 required property var modelData
                 width: Math.max(120, Math.floor((grid.width - (root.columns - 1) * grid.spacing) / root.columns))
-                colors: Palettes.resolve(modelData, root.flavorOf(modelData), root.accent)
+                colors: Materials.applyMaterial(Palettes.resolve(modelData, root.flavorOf(modelData), root.accent),
+                                                SettingsStore.values.material)
                 name: modelData.nome
                 own: ThemeCatalog.isOwn(modelData.id)
                 onEdit: {

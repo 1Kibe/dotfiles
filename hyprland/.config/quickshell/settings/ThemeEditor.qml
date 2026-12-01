@@ -4,6 +4,7 @@ import qs.state
 import "ui"
 import "../theme/palettes.js" as Palettes
 import "../theme/customtheme.js" as Custom
+import "../theme/materials.js" as Materials
 
 // Configurações › Temas › Novo tema personalizado: a theme of the owner's
 // own, from a theme and flavor of the catalog or from scratch, every color
@@ -85,10 +86,15 @@ Item {
         return c ? { text: Custom.ratioText(c.ratio), ok: c.ok, least: c.least } : null
     }
     readonly property var low: contrasts.filter(c => !c.ok)
-    readonly property var preview: ({
+    // The material shown in the preview and applied by "Salvar e aplicar" (the
+    // shell's own is not touched until then): the one in use now at first
+    property string draftMaterial: SettingsStore.values.material ?? "solid"
+    readonly property bool draftIdle: draftMaterial === "oled" && root.model.escuro !== true
+    readonly property var preview: Materials.applyMaterial({
         roles: model.roles, named: model.named, ansi: model.ansi,
-        accent: model.named[model.accent], accentLight: Custom.lightOf(model.named[model.accent])
-    })
+        accent: model.named[model.accent], accentLight: Custom.lightOf(model.named[model.accent]),
+        escuro: model.escuro === true
+    }, draftMaterial)
 
     readonly property var roleRows: [
         ["bgDeep", "Fundo mais escuro", "atrás de tudo"], ["bgHard", "Fundo forte", "barra e painéis"],
@@ -132,7 +138,7 @@ Item {
             return
         }
         savingId = id
-        if (!ThemeCatalog.saveOwn(r.theme, andApply)) {
+        if (!ThemeCatalog.saveOwn(r.theme, andApply, draftMaterial)) {
             savingId = ""
             message = "Não deu para salvar agora: tente de novo."
         }
@@ -380,16 +386,21 @@ Item {
                 onPicked: v => root.update(m => { m.syntaxTheme = v })
             }
 
-            FormTitle { text: "Material"; opacity: 0.5 }
+            FormTitle { text: "Material" }
+            MaterialPicker {
+                width: formColumn.width
+                value: root.draftMaterial
+                idle: root.draftIdle
+                onPicked: v => { root.draftMaterial = v }
+            }
             Text {
-                opacity: 0.5
                 width: formColumn.width
                 wrapMode: Text.WordWrap
-                text: "Vidro (em breve): escolher o material junto com o tema"
                 textFormat: Text.PlainText
                 color: Theme.fg4
                 font.family: Theme.fontPanels
-                font.pointSize: Theme.fontSize - 1
+                font.pointSize: Theme.fontSize - 2
+                text: "O material só aparece na prévia. “Salvar e aplicar” leva o material da prévia junto; “Salvar” não muda o do shell."
             }
             Item { width: 1; height: 8 }
         }

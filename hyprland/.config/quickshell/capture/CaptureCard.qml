@@ -102,6 +102,8 @@ PanelWindow {
         height: column.implicitHeight + 24
         radius: Theme.pillRadius
         color: Theme.stripFill
+        border.width: Theme.panelLineWidth
+        border.color: Theme.line
 
         HoverHandler {
             id: hover

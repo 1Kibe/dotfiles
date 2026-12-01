@@ -19,6 +19,16 @@ PopupWindow {
     anchor.margins.top: Theme.barAtBottom ? 0 : 8
     anchor.margins.bottom: Theme.barAtBottom ? 8 : 0
     color: Theme.clear
+    // Centered under a bar item near the screen's edge, a wide tooltip does
+    // not fit and is pushed against that edge: then no thin border, which
+    // would run along it (the bar's window is as wide as the screen)
+    readonly property bool onScreenEdge: {
+        const w = shown && target && target.QsWindow.window ? target.QsWindow.window.width : 0
+        if (w <= 0)
+            return false
+        const c = target.mapToItem(null, target.width / 2, 0).x
+        return c - implicitWidth / 2 <= 0.5 || c + implicitWidth / 2 >= w - 0.5
+    }
     // 8 px of padding on each side of the label
     implicitWidth: label.implicitWidth + 16
     implicitHeight: label.implicitHeight + 16
@@ -65,6 +75,8 @@ PopupWindow {
             anchors.fill: parent
             radius: Theme.radius
             color: Theme.barFill
+            border.width: root.onScreenEdge ? 0 : Theme.panelLineWidth
+            border.color: Theme.line
         }
 
         Text {

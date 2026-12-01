@@ -50,6 +50,8 @@ AttachedPanel {
         height: hintText.implicitHeight + 8
         radius: height / 2
         color: Theme.stripFill
+        border.width: Theme.panelLineWidth
+        border.color: Theme.line
         visible: hintText.text !== ""
         opacity: root.progress
 

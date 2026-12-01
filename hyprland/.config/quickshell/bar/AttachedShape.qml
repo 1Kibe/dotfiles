@@ -44,6 +44,16 @@ Item {
     property real islandWidth: 0          // > 0: island mode (the music panel)
     property real islandHeight: 0         // the bar's height: the island's box above the bar's edge
     property real islandRadius: 0         // the island's own bottom corners while closed
+    // The body's sides that lie on the screen's own edge (a drawer of the right
+    // edge, the settings on the left, a body down to the far edge): the thin
+    // border of the OLED material leaves them out
+    property bool leftOnEdge: false
+    property bool rightOnEdge: false
+    property bool bottomOnEdge: false
+    // The seam itself on the screen's edge (a panel that grows from it, the
+    // capture's annotation bar): the concave corners' curves, which end along
+    // the seam, are left out of the thin border too
+    property bool junctionOnEdge: false
     property real bodyWidth: 0
     property real bodyHeight: 0
     property real progress: 0             // 0 = closed, 1 = open
@@ -121,6 +131,57 @@ Item {
                  : `L ${il} ${j} `
         return d + "Z"
     }
+    // The exposed edge of the shape as an open path, for the thin border of the
+    // OLED material: the body without the seam where it meets the bar (the first
+    // side of the closed outline), so no line crosses the junction. Nothing while
+    // the body is not visible. A side on the screen's own edge is left out too
+    // (leftOnEdge, rightOnEdge, bottomOnEdge; a strip's left side), the line
+    // starting again past it. Half a pixel inside the body: a 1 px line centered
+    // on the fill's edge would spread over two pixels at half its color
+    readonly property string line: {
+        if (visibleHeight < 1)
+            return ""
+        const s = smoothing
+        const j = junctionY
+        const h = visibleHeight - 0.5
+        const xl = bodyX + 0.5
+        const xr = bodyX + bodyWidth - 0.5
+        const fl = (flareLeft && !hasStrip) ? flare : 0
+        const fr = flareRight ? flare : 0
+        const bl = roundBottomLeft ? bottomRadius : 0
+        const br = roundBottomRight ? bottomRadius : 0
+        const skipLeft = leftOnEdge || hasStrip
+        // Each piece begins with the side that leads into its corner ("L …"):
+        // a side left out starts the next piece where it ends instead ("M …").
+        // With the bottom on the screen's edge the sides run straight to it,
+        // without the bottom corners (their curves would run along the edge)
+        const from = piece => piece.replace(/^L /, "M ")
+        const n = v => String(Math.round(v * 1000) / 1000)
+        const edgeY = j + visibleHeight
+        // up the left side into the left concave corner (or to where it begins)
+        const up = junctionOnEdge ? `L ${n(xl)} ${n(j + Corners.reach(fl, s))} ` : Corners.corner(xl, j, 0, -1, -1, 0, fl, s)
+        let d = ""
+        if (!rightOnEdge) {
+            // the right concave corner, from its far end on the bar's edge (or,
+            // with the seam on the screen's edge, the side from where it ends)
+            d += junctionOnEdge ? `M ${n(xr)} ${n(j + Corners.reach(fr, s))} ` : from(Corners.corner(xr, j, -1, 0, 0, 1, fr, s))
+            // down the right side: into the bottom-right corner, or to the edge
+            d += bottomOnEdge ? `L ${n(xr)} ${n(edgeY)} ` : Corners.corner(xr, j + h, 0, 1, -1, 0, br, s)
+        } else if (!bottomOnEdge) {
+            // the bottom starts on the screen's edge
+            d += from(Corners.corner(xr, j + h, 0, 1, -1, 0, br, s))
+        }
+        if (!bottomOnEdge) {
+            // along the bottom into the bottom-left corner, then up the left side
+            d += Corners.corner(xl, j + h, -1, 0, 0, -1, bl, s)
+            if (!skipLeft)
+                d += up
+        } else if (!skipLeft) {
+            // up the left side from the screen's edge
+            d += `M ${n(xl)} ${n(edgeY)} ` + up
+        }
+        return d
+    }
 
     Shape {
         id: shape
@@ -138,6 +199,14 @@ Item {
             fillColor: root.fill
             strokeWidth: -1
             PathSvg { path: root.outline }
+        }
+        ShapePath {
+            fillColor: "transparent"
+            strokeColor: Theme.line
+            strokeWidth: Theme.panelLineWidth > 0 ? Theme.panelLineWidth : -1
+            capStyle: ShapePath.FlatCap
+            joinStyle: ShapePath.RoundJoin
+            PathSvg { path: root.line }
         }
     }
 }
