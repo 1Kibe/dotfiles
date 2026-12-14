@@ -125,34 +125,51 @@ Singleton {
         if (!ThemeCatalog.ready || (ThemeCatalog.isOwnTheme(v.theme) && !ThemeCatalog.ownRead))
             return null
         const theme = ThemeCatalog.get(v.theme) ?? ThemeCatalog.get(SettingsStore.defaults.theme)
-        return theme === null ? null : Materials.applyMaterial(Palettes.resolve(theme, v.flavor, v.accent), v.material)
+        if (theme === null)
+            return null
+        const glass = v.material === "glass"
+            ? { color: v.glassColor, strength: v.glassStrength, other: Palettes.opposite(theme, v.flavor, v.accent) } : undefined
+        return Materials.applyMaterial(Palettes.resolve(theme, v.flavor, v.accent), v.material, glass)
     }
     // The accent an option gives with the chosen theme and flavor (the
     // accent's color dots): the theme's own pair for "padrao"
     function accentOf(name) {
-        const v = Object.assign({}, SettingsStore.values, { accent: name })
+        // (no material changes the accent: only the theme's colors are asked for)
+        const v = Object.assign({}, SettingsStore.values, { accent: name, material: "solid" })
         const c = themeColors(v)
         return c !== null ? c.accent : Appearance.accentPair(name, palette()).accent
     }
     // Its colors into the Theme's roles, named colors and terminal tones
     function writeTheme(c) {
+        // (the shell's own colors with the glass; the theme's with the others)
+        const s = c.shell ?? c
         for (const role of Palettes.ROLES)
-            Theme[role] = c.roles[role]
+            Theme[role] = s.roles[role]
         for (const name of Palettes.NAMED)
-            Theme[name] = c.named[name]
+            Theme[name] = s.named[name]
         for (let i = 0; i < 8; i++)
             Theme["ansi" + i] = c.ansi[i]
-        Theme.accent = c.accent
-        Theme.accentLight = c.accentLight
-        Theme.onAccent = c.onAccent
-        Theme.onAccentLight = c.onAccentLight
+        Theme.accent = s.accent
+        Theme.accentLight = s.accentLight
+        Theme.onAccent = s.onAccent
+        Theme.onAccentLight = s.onAccentLight
         // The material's roles (today's roles with "solid") and whether it is on
         Theme.line = c.line
         Theme.highlight = c.highlight
         Theme.rowFill = c.rowFill
         Theme.oled = Materials.isOled(c)
-        Theme.dark = c.escuro !== false
+        Theme.dark = c.shell ? c.shell.dark : c.escuro !== false
         syntaxTheme = c.syntaxTheme
+        // The glass: every value first, then the switch (bar/FrameGlass is
+        // made as it goes on)
+        if (c.glass) {
+            Theme.glassTint = Qt.alpha(Qt.color(c.glass.tint), c.glass.strength)
+            Theme.glassGround = c.glass.ground
+            Theme.glassLight = c.glass.light
+            Theme.glassLimit = c.glass.limit
+            Theme.glassDenseLimit = c.glass.dense
+        }
+        Theme.glass = c.material.id === "glass"
     }
     // delta's syntax theme of the flavor (checked again by lazygit.js)
     property string syntaxTheme: "gruvbox-dark"
@@ -170,6 +187,10 @@ Singleton {
         // (no theme read yet: the accent over the Theme's own colors)
         const pair = colors !== null ? { accent: colors.accent, light: colors.accentLight }
                                      : Appearance.accentPair(v.accent, palette())
+        Theme.glassIntensity = v.glassIntensity
+        Theme.glassFrost = v.glassFrost
+        Theme.glassShine = v.glassShine
+        Theme.glassAberration = v.glassAberration
         if (colors !== null) {
             writeTheme(colors)
             oledIdle = SettingsStore.get("material") === "oled" && !Materials.isOled(colors)

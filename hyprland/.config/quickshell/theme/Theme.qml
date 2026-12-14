@@ -70,6 +70,59 @@ Singleton {
         return oled ? 1 : a
     }
 
+    // The glass material (state/SettingsApply writes these with the theme;
+    // bar/FrameGlass draws it): its color with the strength as alpha, the
+    // ground it adds where text needs it, the rim's light, the luminance it
+    // never passes behind text (and behind the settings'), and the look,
+    // each 0-1 of the measures below. On, the roles above are the glass's
+    // tone with inks that read over it (theme/materials.js)
+    property bool glass: false
+    property color glassTint: root.alpha(bgHard, 0.3)
+    property color glassGround: bgHard
+    property color glassLight: fg
+    property real glassLimit: 0.05
+    property real glassDenseLimit: 0.035
+    property real glassIntensity: 0.6
+    property real glassFrost: 0.25
+    property real glassShine: 0.6
+    property real glassAberration: 0.35
+    // The measures, the same for every panel: the corners, how widely a panel
+    // joins the bar and how far past its edge the bar's rim becomes the
+    // panels'; each rim's width, pull and lip and the blur's reach, all at
+    // 100%
+    readonly property int glassRadius: barRadius
+    readonly property int glassNeck: 24
+    readonly property int glassBlend: 48
+    readonly property real glassBezelBar: 3.6
+    readonly property int glassRefractionBar: 12
+    readonly property int glassLipBar: 78
+    readonly property int glassBezel: 46
+    readonly property int glassRefraction: 14
+    readonly property int glassLip: 117
+    readonly property int glassFrostRadius: 40
+    // The longest the first picture of what is behind a panel is waited for,
+    // and the longest one panel is held for it (ms; waits, never scaled by
+    // Theme.dur; the captures use them)
+    readonly property int glassWait: 150
+    readonly property int glassHold: 200
+    // The frosted fill under the glass: whole until the glass over it is
+    // whole (the first half of shade), then out; with no glass, the same color
+    function faded(c, shade) {
+        return shade > 0.5 ? alpha(c, c.a * Math.max(0, 2 - 2 * shade)) : c
+    }
+    // A translucent tint behind text (a hover, a notice): over the glass it is
+    // built on the ground like onGlass and no stronger than 12%, so the glass
+    // behind never takes the text's contrast; with no glass, the same as alpha
+    function tinted(c, a) {
+        return root.glass ? root.onGlass(c, Math.min(a, 0.12)) : alpha(c, a)
+    }
+    // A light fill over the glass (a button on): built on the ground and
+    // nearly whole, so the glass behind never takes its text's contrast
+    function onGlass(c, a) {
+        const g = glassGround
+        return Qt.rgba(g.r + (c.r - g.r) * a, g.g + (c.g - g.g) * a, g.b + (c.b - g.b) * a, 0.85)
+    }
+
     // Bar: one strip glued to the top edge, bottom corners rounded.
     // Translucent: Hyprland blurs what is behind it (layer rule
     // "quickshell-bar" in rules.lua). No gradients, no borders.
@@ -77,11 +130,11 @@ Singleton {
     // (Configurações → Tema e cores)
     property real barOpacity: 0.85
     readonly property color barFill: root.alpha(bgHard, barOpacity)
-    readonly property color veil: root.alpha(fg, 0.08)   // hover
+    readonly property color veil: root.alpha(fg, root.glass ? 0.05 : 0.08)   // hover
     readonly property color islandFill: root.alpha(bg, root.solid(0.9))   // center island while music plays
     readonly property color coverShade: root.alpha(bgHard, 0.55)  // over the blurred cover (island)
     readonly property color panelShade: root.alpha(bgHard, 0.6)   // over the blurred cover (music panel)
-    readonly property color danger: root.alpha(red, 0.18)   // armed power action
+    readonly property color danger: root.glass ? root.onGlass(red, 0.14) : root.alpha(red, 0.18)   // armed power action
     // How long an action armed for its second click waits (ms)
     readonly property int armTimeout: 5000
     readonly property color clear: root.alpha(bgHard, 0)
@@ -144,8 +197,13 @@ Singleton {
     readonly property int listRowHeight: 30
     // Its buttons: at rest, switched on (also the bar button of a panel that
     // is open), and the ring of the one the keyboard is on
-    readonly property color tileFill: cardFill
-    readonly property color tileOn: root.alpha(accentLight, 0.22)
+    // (tileFill: the Central's tiles and the notifications' cards; cardFill,
+    // the clipboard's, is the same with any material)
+    readonly property color tileFill: root.glass ? root.alpha(bgDeep, 0.28) : cardFill
+    // A card's thin edge over the glass (none without it)
+    readonly property color cardLine: root.alpha(bgDeep, 0.5)
+    readonly property int cardLineWidth: glass ? 1 : 0
+    readonly property color tileOn: root.glass ? root.onGlass(accentLight, 0.13) : root.alpha(accentLight, 0.22)
     readonly property color focusRing: accentLight
     readonly property int focusWidth: 2
     // Wi-Fi networks below this signal (0..1) stay out of the lists (the
@@ -280,7 +338,7 @@ Singleton {
     readonly property int handleSize: 9
     readonly property int captureCardWidth: 210
     readonly property int countdownSize: 84
-    readonly property color activeFill: root.alpha(fg, 0.2)    // chosen button in the capture bars
+    readonly property color activeFill: root.glass ? root.onGlass(fg, 0.14) : root.alpha(fg, 0.2)    // chosen button in the capture bars
     readonly property real highlightAlpha: 0.35                // capture marker (highlighter)
     readonly property int blurRadius: 64                       // capture "borrar": strong, text unreadable
 
@@ -304,7 +362,8 @@ Singleton {
     // or the field's hint under 4.5; the hint is fg2 where fg2 reaches 4.5 on
     // bgHard, else the text
     readonly property color lockHint: contrast(fg2, bgHard) >= 4.5 ? fg2 : text
-    readonly property real lockFillAlpha: solidFor(bgHard, [text, lockHint])
+    // (with the glass's inks, also the second lines and the battery's colors)
+    readonly property real lockFillAlpha: solidFor(bgHard, root.glass ? [text, lockHint, fg4, red, yellow, aqua] : [text, lockHint])
     readonly property color lockFieldFill: root.alpha(bgHard, root.solid(Math.max(0.75, lockFillAlpha)))
     readonly property color lockPillFill: root.alpha(bgHard, root.solid(Math.max(0.6, lockFillAlpha)))
     readonly property real lockLockedOpacity: 0.55   // the field while locked out (too many attempts)

@@ -65,7 +65,7 @@ Item {
         width: visible ? badgeText.implicitWidth + 12 : 0
         height: 20
         radius: 10
-        color: root.contrast && root.contrast.ok ? Theme.alpha(Theme.green, 0.2) : Theme.alpha(Theme.yellow, 0.2)
+        color: root.contrast && root.contrast.ok ? Theme.tinted(Theme.green, 0.2) : Theme.tinted(Theme.yellow, 0.2)
         Text {
             id: badgeText
             anchors.centerIn: parent

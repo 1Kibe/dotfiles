@@ -130,7 +130,7 @@ Item {
             anchors.fill: parent
             visible: drop.containsDrag
             radius: Theme.radius
-            color: Theme.alpha(Theme.accent, 0.18)
+            color: Theme.tinted(Theme.accent, 0.18)
             Text {
                 anchors.centerIn: parent
                 text: "Solte para pôr em Meus papéis"

@@ -82,7 +82,7 @@ ColumnLayout {
             Layout.fillWidth: true
             implicitHeight: noticeRow.implicitHeight + 16
             radius: Theme.radius
-            color: Theme.alpha(modelData.color, 0.12)
+            color: Theme.tinted(modelData.color, 0.12)
 
             RowLayout {
                 id: noticeRow

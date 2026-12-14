@@ -94,7 +94,7 @@ Item {
         roles: model.roles, named: model.named, ansi: model.ansi,
         accent: model.named[model.accent], accentLight: Custom.lightOf(model.named[model.accent]),
         escuro: model.escuro === true
-    }, draftMaterial)
+    }, draftMaterial === "oled" ? "oled" : "solid")
 
     readonly property var roleRows: [
         ["bgDeep", "Fundo mais escuro", "atrás de tudo"], ["bgHard", "Fundo forte", "barra e painéis"],
@@ -260,7 +260,7 @@ Item {
             width: parent.width
             height: warn.implicitHeight + 16
             radius: Theme.radius
-            color: Theme.alpha(Theme.yellow, 0.15)
+            color: Theme.tinted(Theme.yellow, 0.15)
             Text {
                 id: warn
                 x: 8; y: 8; width: parent.width - 16

@@ -14,7 +14,7 @@ Rectangle {
 
     implicitHeight: row.implicitHeight + 16
     radius: Theme.radius
-    color: Theme.alpha(Theme.yellow, 0.12)
+    color: Theme.tinted(Theme.yellow, 0.12)
 
     RowLayout {
         id: row

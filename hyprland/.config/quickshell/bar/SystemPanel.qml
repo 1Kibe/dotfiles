@@ -140,7 +140,7 @@ AttachedPanel {
         implicitWidth: tabText.implicitWidth + 20
         implicitHeight: 24
         radius: height / 2
-        color: active ? Theme.alpha(Theme.accentLight, 0.22) : tabMouse.containsMouse ? Theme.veil : Theme.clear
+        color: active ? Theme.tileOn : tabMouse.containsMouse ? Theme.veil : Theme.clear
         Behavior on color {
             ColorAnimation { duration: Theme.animFast }
         }

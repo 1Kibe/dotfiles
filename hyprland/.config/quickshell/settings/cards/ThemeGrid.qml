@@ -86,7 +86,7 @@ Item {
                 required property var modelData
                 width: Math.max(120, Math.floor((grid.width - (root.columns - 1) * grid.spacing) / root.columns))
                 colors: Materials.applyMaterial(Palettes.resolve(modelData, root.flavorOf(modelData), root.accent),
-                                                SettingsStore.values.material)
+                                                SettingsStore.values.material === "oled" ? "oled" : "solid")
                 name: modelData.nome
                 own: ThemeCatalog.isOwn(modelData.id)
                 onEdit: {

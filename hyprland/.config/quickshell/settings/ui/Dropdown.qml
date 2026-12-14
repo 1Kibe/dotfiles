@@ -189,7 +189,7 @@ ColumnLayout {
                 width: list.width
                 height: 26
                 radius: Theme.radius
-                color: itemMouse.containsMouse ? Theme.veil : chosen ? Theme.alpha(Theme.accent, 0.35) : Theme.alpha(Theme.accent, 0)
+                color: itemMouse.containsMouse ? Theme.veil : chosen ? Theme.tinted(Theme.accent, 0.35) : Theme.alpha(Theme.accent, 0)
                 Behavior on color {
                     ColorAnimation { duration: Theme.dur(Theme.animFast) }
                 }

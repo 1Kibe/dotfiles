@@ -23,7 +23,7 @@ Rectangle {
     implicitHeight: 28
     radius: Theme.radius
     color: danger ? Theme.danger : primary ? (mouse.containsMouse ? Theme.accentLight : Theme.accent)
-           : outline || flat ? (mouse.containsMouse ? Theme.alpha(Theme.accent, 0.12) : Theme.clear)
+           : outline || flat ? (mouse.containsMouse ? Theme.tinted(Theme.accent, 0.12) : Theme.clear)
            : mouse.containsMouse ? Theme.bg2 : Theme.bg1
     border.width: outline ? 1 : 0
     border.color: Theme.accent

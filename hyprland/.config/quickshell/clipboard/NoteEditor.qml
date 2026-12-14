@@ -71,7 +71,7 @@ Rectangle {
     }
 
     radius: Theme.radius
-    color: note ? Theme.alpha(Theme.noteColors[note.color % Theme.noteColors.length], 0.16) : Theme.bg
+    color: note ? Theme.tinted(Theme.noteColors[note.color % Theme.noteColors.length], 0.16) : Theme.bg
     Behavior on color {
         ColorAnimation { duration: Theme.dur(Theme.animNormal) }
     }

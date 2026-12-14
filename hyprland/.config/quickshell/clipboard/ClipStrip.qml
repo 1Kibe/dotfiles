@@ -162,7 +162,7 @@ Rectangle {
         implicitWidth: chipText.implicitWidth + 20
         implicitHeight: 26
         radius: height / 2
-        color: active ? Theme.alpha(Theme.accentLight, 0.22) : chipMouse.containsMouse && enabled ? Theme.veil : Theme.clear
+        color: active ? Theme.tileOn : chipMouse.containsMouse && enabled ? Theme.veil : Theme.clear
         Behavior on color {
             ColorAnimation { duration: Theme.animFast }
         }
