@@ -16,9 +16,11 @@ Item {
     id: root
 
     signal chosen(string page, string card)
-    // A card this machine does not have (the touchpad's) gives no results
+    // A card this machine does not have (the touchpad's) gives no results, nor
+    // the glass's with another material
     readonly property var allEntries: SearchIndex.build({ KEYS: Schema.KEYS, PAGES: Schema.PAGES, CARDS: Schema.CARDS })
-    readonly property var entries: allEntries.filter(e => e.needs === "" || (e.needs === "touchpad" && SystemLists.hasTouchpad))
+    readonly property var entries: allEntries.filter(e => e.needs === "" || (e.needs === "touchpad" && SystemLists.hasTouchpad)
+                                                             || (e.needs === "glass" && Theme.glass))
     property string text: ""
     readonly property var results: SearchIndex.query(entries, text, 8)
     property alias field: field

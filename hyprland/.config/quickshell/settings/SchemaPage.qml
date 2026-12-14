@@ -64,8 +64,10 @@ Flickable {
     // a device is plugged in: the devices are read again when this page opens
     onPageChanged: if (page === "teclado") SystemLists.refreshDevices()
     Component.onCompleted: if (page === "teclado") SystemLists.refreshDevices()
+    // (a glass card is always built and hides itself, so the page is not
+    // built again when the material changes)
     function present(c) {
-        return c.needs === undefined || (c.needs === "touchpad" && SystemLists.hasTouchpad)
+        return c.needs === undefined || c.needs === "glass" || (c.needs === "touchpad" && SystemLists.hasTouchpad)
     }
     readonly property var cards: (Schema.CARDS[page] || []).filter(c => present(c)
                                                                     && (c.component ? builtCards.includes(c.component)

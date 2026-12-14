@@ -43,7 +43,8 @@
 // - forcedBy "oled" (any key): the material OLED holds the key off; forcedText
 //   is what the row says then
 //
-// A card: id, title; component (a special card, settings/cards/); strip (a
+// A card: id, title; needs ("touchpad", or "glass": its rows only matter with
+// that material); component (a special card, settings/cards/); strip (a
 // preview at the top of the page, no title or block); columns (the titles
 // of a paired row's two controls, [{ icon, label }]); flush (the component
 // draws its own rows: no inner margin). A component may say `empty: true`
@@ -78,7 +79,8 @@ var CARDS = {
     temas: [{ id: "grade", title: "Temas", component: "ThemeGrid" },
             { id: "sabor", title: "Sabor", component: "ThemeFlavors" },
             { id: "destaque", title: "Destaque" },
-            { id: "material", title: "Material", component: "ThemeMaterial" }],
+            { id: "material", title: "Material", component: "ThemeMaterial" },
+            { id: "vidro", title: "Vidro líquido", component: "ThemeGlass", flush: true, needs: "glass" }],
     tema: [{ id: "preview", title: "Tema atual", component: "ThemePreview", strip: true },
            { id: "superficies", title: "Superfícies" }, { id: "cursor", title: "Cursor" }],
     papel: [{ id: "imagem", title: "Imagem", component: "WallpaperGallery" }, { id: "ajuste", title: "Ajuste" }],
@@ -276,11 +278,29 @@ var KEYS = {
                              ["lightHard", "Claro forte"], ["lightSoft", "Claro suave"]]),
               syn: ["escuro", "claro"] },
     // The material of the surfaces (Temas → Material): "solid" is what the shell
-    // always was, "oled" is theme/materials.js. "glass" is reserved for the glass
-    // module and is not a value yet. Part of a profile (palette + material)
+    // always was, "oled" and "glass" are theme/materials.js. Part of a profile
+    // (palette + material)
     material: { profile: true, def: "solid", type: "enum", page: "temas", card: "material", label: "Material",
-                options: opts([["solid", "Sólido"], ["oled", "OLED"]]),
+                options: opts([["solid", "Sólido"], ["oled", "OLED"], ["glass", "Vidro líquido"]]),
                 syn: ["oled", "amoled", "preto", "fundo preto", "preto puro", "vidro", "transparência"] },
+    // The glass's own (Temas → Vidro líquido, only with that material): its
+    // color (theme/materials.js GLASS_COLORS) and the strength, then the
+    // look, each a share of the Theme's glass measures
+    glassColor: { profile: true, def: "auto", type: "enum", page: "temas", card: "vidro", label: "Cor do vidro",
+                  desc: "Escuro e Claro também trocam o tom de todo o shell",
+                  options: opts([["auto", "Do sabor"], ["dark", "Escuro"], ["light", "Claro"], ["accent", "Destaque"],
+                                 ["clear", "Transparente"]]), syn: ["vidro", "tinta", "tom"] },
+    glassStrength: { profile: true, def: 0.3, type: "real", min: 0, max: 1, step: 0.05, format: "percent", page: "temas",
+                     card: "vidro", label: "Força da cor", desc: "Onde o fundo passa do limite de leitura, o vidro ganha mais cor",
+                     syn: ["vidro", "tinta"] },
+    glassIntensity: { profile: true, def: 0.6, type: "real", min: 0, max: 1, step: 0.05, format: "percent", page: "temas",
+                      card: "vidro", label: "Intensidade", desc: "Quanto a borda curva o fundo", syn: ["vidro", "refração", "borda"] },
+    glassFrost: { profile: true, def: 0.25, type: "real", min: 0, max: 1, step: 0.05, format: "percent", page: "temas",
+                  card: "vidro", label: "Desfoque", syn: ["vidro", "fosco", "desfoque do vidro"] },
+    glassShine: { profile: true, def: 0.6, type: "real", min: 0, max: 1, step: 0.05, format: "percent", page: "temas",
+                  card: "vidro", label: "Reflexo", desc: "O fio de luz na borda", syn: ["vidro", "brilho"] },
+    glassAberration: { profile: true, def: 0.35, type: "real", min: 0, max: 1, step: 0.05, format: "percent", page: "temas",
+                       card: "vidro", label: "Aberração", desc: "Cores separadas na borda", syn: ["vidro", "cromática"] },
     // One for the bar and its panels: they are one shape
     barOpacity: { profile: true, def: 0.85, type: "real", min: 0.5, max: 1, step: 0.05, format: "percent", page: "tema",
                   card: "superficies", label: "Transparência da barra e dos painéis", desc: "100% é sólida",
