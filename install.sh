@@ -209,6 +209,7 @@ usage() {
   echo "Commands:"
   echo "  install   Install packages and link configs (default)"
   echo "  link      Only link configs with stow (no packages, no services)"
+  echo "            and, for hyprland, compile the glass material's shader"
   echo "  unlink    Remove the links made by stow"
   echo "  backup    Backup current ~/.config to archive"
   echo "  restore   Restore from a backup archive"
@@ -1107,6 +1108,81 @@ ensure_gtk_dirs() {
   done
 }
 
+# ── The glass material's shader ──────────────────────────────────────────────
+
+# Compiles the glass material's shader for the shell. The repo has only its
+# source; the compiled file is out of git, next to the source as the shell
+# sees it, with the source's hash in its name (state/GlassState). Without it
+# the glass stays frosted, so nothing here stops the install.
+build_shader() {
+  if [[ -f "${CONFIG_DST}/quickshell/shaders/liquid.frag" ]] && ! compile_shader; then
+    warn "The glass material's shader was not compiled: without it the glass stays frosted."
+  fi
+}
+
+# Whether a compiled shader can be used: an ordinary file of the user's own
+# (never a link), that no one else can write, of a sane size, and that qsb can
+# read. Its name only tells the version of the source, not what is inside; and
+# qsb answers 0 for any junk, so what counts is what it prints
+shader_ok() {   # file, qsb
+  local file="$1" qsb="$2" perm size dump
+  [[ -f "$file" && ! -L "$file" && -O "$file" ]] || return 1
+  perm="$(stat -c %a -- "$file")" && size="$(stat -c %s -- "$file")" || return 1
+  [[ "$perm" =~ ^[0-7]*[0145][0145]$ ]] && (( size >= 1000 && size <= 1048576 )) || return 1
+  dump="$(timeout --foreground -k 5 30 "$qsb" -d "$file" 2>/dev/null)" || return 1
+  [[ "$dump" == "Stage: Fragment"*"SPIR-V 100"*"GLSL 150"* ]]
+}
+
+# (a subshell: the trap that removes the temporary file is only its own)
+compile_shader() (
+  # Only the system's own qsb, by its full path: never one from the
+  # environment or the PATH
+  qsb=/usr/lib/qt6/bin/qsb
+  dir="${CONFIG_DST}/quickshell/shaders"
+  repo="${DOTFILES_DIR}/hyprland/.config/quickshell/shaders"
+  tmp=""
+
+  if [[ ! -e "$qsb" ]]; then
+    warn "qsb not found (package qt6-shadertools)"
+    exit 1
+  fi
+  # An ordinary file, not a link, root's, that only root can write
+  if [[ ! -f "$qsb" || -L "$qsb" || ! -x "$qsb" || ! "$(stat -c '%u %a' -- "$qsb")" =~ ^0\ [0-7]*[0145][0145]$ ]]; then
+    warn "${qsb} is not as its package leaves it: not run"
+    exit 1
+  fi
+
+  # The folder is the repo's (linked by stow) or a real one in ~/.config, and
+  # the source the repo's or an ordinary file there: never a link to elsewhere
+  folder="$(realpath -e -- "$dir")" && home="$(realpath -e -- "$HOME")" && src="$(realpath -e -- "${dir}/liquid.frag")" || exit 1
+  if [[ ( "$folder" != "$repo" && "$folder" != "${home}/.config/quickshell/shaders" ) || ! -O "$folder" ]]; then
+    warn "${dir} leads to an unexpected folder: left as it is"
+    exit 1
+  fi
+  if [[ ( "$src" != "${repo}/liquid.frag" && "$src" != "${folder}/liquid.frag" ) || ! -f "$src" || ! -O "$src" ]]; then
+    warn "${dir}/liquid.frag leads to an unexpected file: not compiled"
+    exit 1
+  fi
+  name="$(md5sum < "$src" | cut -c1-12)"
+  [[ "$name" =~ ^[0-9a-f]{12}$ ]] || exit 1
+  out="${folder}/liquid.${name}.frag.qsb"
+
+  if ! shader_ok "$out" "$qsb"; then
+    # Written next to it and renamed over it, so it is never half written
+    trap '[[ -z "$tmp" ]] || rm -f -- "$tmp"' EXIT
+    tmp="$(mktemp "${folder}/.liquid.XXXXXX")" || exit 1
+    timeout --foreground -k 5 30 "$qsb" --qt6 -o "$tmp" "$src" >/dev/null 2>&1 \
+      && chmod 644 -- "$tmp" && shader_ok "$tmp" "$qsb" && mv -fT -- "$tmp" "$out" || exit 1
+    log "Glass material's shader compiled"
+  fi
+
+  # Those made from older versions of the source (ordinary files of this name
+  # only), and temporary files lost over an hour ago
+  find "${folder}/" -maxdepth 1 -type f -regextype posix-extended \
+    \( -regex '.*/liquid\.[0-9a-f]{12}\.frag\.qsb' ! -name "liquid.${name}.frag.qsb" \
+       -o -regex '.*/\.liquid\.[A-Za-z0-9]{6}' -mmin +60 \) -delete 2>/dev/null || true
+)
+
 # ── Printing and removable drives (Configurações → Dispositivos) ─────────────
 
 # A folder that exists, is not a link and is root's
@@ -1531,6 +1607,9 @@ main() {
       info "Distro: ${DISTRO}"
       choose_envs "$@"
       link_configs
+      if has_env hyprland; then
+        build_shader
+      fi
       exit 0
       ;;
     unlink)
@@ -1573,6 +1652,7 @@ main() {
     install_battery_rule
     mask_hypr_applets
     ensure_gtk_dirs
+    build_shader
     check_notification_daemons
   fi
   if has_env xfce || has_env hyprland; then

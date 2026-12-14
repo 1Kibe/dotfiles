@@ -80,6 +80,12 @@ common/.config/btop/themes/
 # with the temporary files of their atomic writes ──
 common/.config/lazygit/tema.yml*
 common/.config/lazygit/delta.gitconfig*
+
+# ── The glass material's shader, compiled by install.sh from liquid.frag (the
+# repo has only the source), and its temporary file ──
+hyprland/.config/quickshell/shaders/*.qsb
+hyprland/.config/quickshell/shaders/.liquid.*
+
 # ── GTK: the colors the shell writes for the OLED material, with the
 # temporary files of their atomic writes (.gtk.css.XXXXXX; gtk-4.0 is a real
 # folder in the home, not in the repo) ──

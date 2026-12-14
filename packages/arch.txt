@@ -154,6 +154,7 @@ xdg-desktop-portal-gtk       # file picker and dark mode for GTK apps
 python-gobject               # hypr-escolher-imagem: asks the portal's file picker and waits on the same connection
 hyprpolkitagent              # password dialog for apps (polkit)
 qt6-wayland
+qt6-shadertools              # qsb: compiles the glass material's shader (install.sh build_shader)
 
 # ── Clipboard, screenshots, media keys ──
 wl-clipboard
