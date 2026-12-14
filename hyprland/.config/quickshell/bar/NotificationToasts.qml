@@ -6,6 +6,7 @@ import qs.theme
 import qs.state
 import qs.notifications
 import "pileshape.js" as Pile
+import "glassshape.js" as Glass
 import "edgemotion.js" as EdgeMotion
 
 // The notifications on the screen: a pile on the screen's right edge, drawn
@@ -602,6 +603,13 @@ Item {
     // ── The glass (bar/FrameGlass) ──
     // It needs to see what is behind it while it shows
     readonly property bool glassSees: visible && !hidden
+    // The rows as they are now; its whole place is the column down to the
+    // end of what it shows (in steps of 64, never past the screen)
+    readonly property var glassBoxes: {
+        const g = visible && !hidden && frame ? frame.glass ?? null : null
+        return g !== null && outline.path !== "" ? Glass.pile(g.measures, segments, Theme.radius > 0 ? topRadius / Theme.radius : 1) : []
+    }
+    readonly property var glassRoom: hidden ? null : ({ x: boxLeft, y: 0, w: boxWidth, h: Math.min(screenHeight, Math.ceil(outline.lowest / 64) * 64) })
 
     Shape {
         parent: root.frame ? root.frame.shapeLayer : root
@@ -614,7 +622,7 @@ Item {
             yScale: root.mirrored ? -1 : 1
         }
         ShapePath {
-            fillColor: Theme.barFill
+            fillColor: Theme.faded(Theme.barFill, root.frame ? root.frame.glassShade ?? 0 : 0)
             strokeWidth: -1
             PathSvg { path: root.outline.path }
         }

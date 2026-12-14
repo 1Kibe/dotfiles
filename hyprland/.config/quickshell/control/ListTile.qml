@@ -28,8 +28,8 @@ Rectangle {
     Behavior on color {
         ColorAnimation { duration: Theme.dur(Theme.animFast) }
     }
-    border.width: keyFocus ? Theme.focusWidth : 0
-    border.color: Theme.focusRing
+    border.width: keyFocus ? Theme.focusWidth : Theme.cardLineWidth
+    border.color: keyFocus ? Theme.focusRing : Theme.cardLine
 
     MouseArea {
         id: mouse

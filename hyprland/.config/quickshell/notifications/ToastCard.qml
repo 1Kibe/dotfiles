@@ -164,9 +164,9 @@ Item {
         width: root.width
         implicitHeight: column.implicitHeight + 20
         radius: Theme.stripRadius
-        color: Theme.cardFill
-        border.width: root.urgent ? 1 : 0
-        border.color: Theme.red
+        color: Theme.tileFill
+        border.width: root.urgent ? 1 : Theme.cardLineWidth
+        border.color: root.urgent ? Theme.red : Theme.cardLine
         x: drag.active ? Math.max(0, drag.translation.x) : 0
         Behavior on x {
             enabled: !drag.active && !Theme.reduceMotion

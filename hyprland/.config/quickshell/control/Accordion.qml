@@ -41,6 +41,8 @@ Item {
         height: root.fullHeight - root.pad
         radius: Theme.radius
         color: Theme.tileFill
+        border.width: Theme.cardLineWidth
+        border.color: Theme.cardLine
 
         Flickable {
             anchors.fill: parent

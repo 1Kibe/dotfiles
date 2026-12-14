@@ -6,6 +6,7 @@ import Quickshell
 import Quickshell.Widgets
 import qs.theme
 import qs.state
+import "glassshape.js" as Glass
 
 // Base of the panels that hang from the bar: drawn inside the bar's own
 // window (the frame, Bar.qml), right under the bar, by AttachedShape, with
@@ -85,6 +86,21 @@ Item {
     // It needs to see what is behind it: until the captures exist, the frame
     // is frosted while it shows
     readonly property bool glassSees: true
+    // Its box as it is now and its whole place once open, with the bar on
+    // top (the glass mirrors them)
+    readonly property var glassBoxes: {
+        const g = visible && frame ? frame.glass ?? null : null
+        if (g === null)
+            return []
+        const left = x + shape.bodyX
+        const box = Glass.drawer(g.measures, {
+            left: left, right: left + bodyWidth, reach: shape.visibleHeight,
+            grow: edgeSide !== "" ? edgeTimeline.panelTime : progress,
+            edgeLeft: edgeSide === "left", edgeRight: edgeSide === "right", edgeFar: farEdgeOnScreen
+        })
+        return box !== null ? [box] : []
+    }
+    readonly property var glassRoom: ({ x: x + shape.bodyX, y: 0, w: bodyWidth, h: Theme.barHeight + bodyHeight })
 
     // Its outline (SVG path), at (x, y) in the frame: Print's overlay keeps
     // its veil out of it (bar/CapturePanel)
@@ -392,7 +408,7 @@ Item {
         islandWidth: root.joinButton && root.button ? root.button.width : 0
         islandHeight: root.joinButton && root.frame ? root.frame.barArea.height : 0
         islandRadius: Theme.barRadius
-        fill: root.fillColor
+        fill: Theme.faded(root.fillColor, root.frame ? root.frame.glassShade ?? 0 : 0)
     }
 
     // With a cover (the music panel): the cover, blurred and shaded like the

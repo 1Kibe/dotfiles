@@ -62,8 +62,10 @@ Item {
     // island color without one), fading in and out
     CoverBackdrop {
         anchors.fill: parent
-        visible: !root.joined
-        shown: root.active
+        // (over the glass the panel has no cover behind it: the island's own
+        // fades out as they join and comes back as they part)
+        visible: !root.joined || panel.onGlass
+        shown: root.active && !(root.joined && panel.onGlass)
         source: MediaState.artUrl
     }
 

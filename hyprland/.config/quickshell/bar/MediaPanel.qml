@@ -23,6 +23,11 @@ AttachedPanel {
     property Item islandCover: null
     property Item islandEq: null
     readonly property bool hasArt: MediaState.artUrl !== ""
+    // Over the glass the cover stays a picture: behind the panel there is
+    // one glass, the bar's (with the frosted fill, the cover as always)
+    readonly property bool onGlass: (frame ? frame.glassShade ?? 0 : 0) >= 0.5
+    // The cover's own color is drawn over the cover; the glass has its limit
+    readonly property color tint: onGlass ? Theme.accentLight : MediaState.tint
 
     // The player's window in Hyprland, matched by app id / class against the
     // MPRIS desktop entry or name (Spotify: "spotify" ~ class "Spotify").
@@ -53,13 +58,13 @@ AttachedPanel {
     // Without a cover: the island's color into the bar's. A new track's
     // cover crossfades in, together with its title.
     joinButton: true
-    fillCover: hasArt ? MediaState.artUrl : ""
+    fillCover: hasArt && !onGlass ? MediaState.artUrl : ""
     fillColor: mix(Theme.islandFill, Theme.barFill, progress)
     fillShade: mix(Theme.coverShade, Theme.panelShade, progress)
 
     // Secondary text (album, player, times): on the cover the theme's grey
     // gets lost, so it is the main text color at 70%
-    readonly property color softText: hasArt ? Theme.alpha(Theme.text, 0.7) : Theme.gray
+    readonly property color softText: hasArt && !onGlass ? Theme.alpha(Theme.text, 0.7) : Theme.gray
 
     function mix(a, b, t) {
         return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, a.a + (b.a - a.a) * t)
@@ -145,7 +150,7 @@ AttachedPanel {
             width: root.eqNow.w
             height: root.eqNow.h
             playing: root.hasPlayer && root.player.isPlaying
-            tint: MediaState.tint
+            tint: root.tint
         }
     ]
 
@@ -280,7 +285,7 @@ AttachedPanel {
                            ? parent.width * Math.min(1, root.player.position / root.player.length) : 0
                     height: parent.height
                     radius: parent.radius
-                    color: MediaState.tint
+                    color: root.tint
                     Behavior on color {
                         ColorAnimation { duration: Theme.animNormal }
                     }
@@ -340,7 +345,7 @@ AttachedPanel {
         BarItem {
             text: root.hasPlayer && root.player.isPlaying ? "󰏤" : "󰐊"
             fontSize: Theme.fontSize + 8
-            textColor: MediaState.tint
+            textColor: root.tint
             onClicked: {
                 if (root.player.canTogglePlaying)
                     root.player.togglePlaying()

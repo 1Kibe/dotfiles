@@ -213,7 +213,9 @@ Item {
                             Layout.fillWidth: true
                             implicitHeight: content.implicitHeight + 12
                             radius: Theme.radius
-                            color: Theme.cardFill
+                            color: Theme.tileFill
+                            border.width: Theme.cardLineWidth
+                            border.color: Theme.cardLine
 
                             TapHandler {
                                 enabled: root.armed
