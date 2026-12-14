@@ -150,7 +150,7 @@ Singleton {
         Theme.line = c.line
         Theme.highlight = c.highlight
         Theme.rowFill = c.rowFill
-        Theme.oled = c.material.active === true
+        Theme.oled = Materials.isOled(c)
         Theme.dark = c.escuro !== false
         syntaxTheme = c.syntaxTheme
     }
@@ -172,16 +172,16 @@ Singleton {
                                      : Appearance.accentPair(v.accent, palette())
         if (colors !== null) {
             writeTheme(colors)
-            oledIdle = SettingsStore.get("material") === "oled" && colors.material.active !== true
+            oledIdle = SettingsStore.get("material") === "oled" && !Materials.isOled(colors)
             applyGtk(colors)
             applyGtkCss(colors)
             // Kitty's, btop's, lazygit's and rofi's colors, the accent
             // among them: only from a theme read (before, they would get the
             // repo's default and then the chosen one; with no catalog at all
             // the files stay as they were)
-            applyKitty()
-            applyBtop()
-            applyLazygit()
+            applyKitty(colors)
+            applyBtop(colors)
+            applyLazygit(colors)
             applyRofi(colors)
             applyMpv(colors)
             applySwayimg(colors)
@@ -212,7 +212,7 @@ Singleton {
             // (the theme's surfaces only once a theme is read: before, look.lua's)
             text = Appearance.hyprLua(v, pair, SystemLists.has("cursorThemes", v.cursorTheme), Serialize.luaValue,
                                       colors !== null ? { bg2: colors.line, bgDeep: colors.roles.bgDeep,
-                                                          oled: colors.material.active === true } : undefined)
+                                                          oled: Materials.isOled(colors) } : undefined)
                    + areasLua(v)
         } catch (e) {
             failed("accent", "Não deu para aplicar no Hyprland")
@@ -734,15 +734,15 @@ Singleton {
     readonly property string kittyFile: `${kittyDir}/cores.conf`
     property string kittyWanted: ""
     property bool kittyLoaded: false
-    function applyKitty() {
+    function applyKitty(colors) {
+        const r = colors.roles, n = colors.named, a = colors.ansi
         // (a color that does not pass keeps the file as it was)
         try {
             kittyWanted = Kitty.colorsConf({
-                bgHard: Theme.bgHard, fg: Theme.fg, bg2: Theme.bg2, highlight: Theme.highlight, gray: Theme.gray, red: Theme.red,
-                green: Theme.green, yellow: Theme.yellow, blue: Theme.blue, purple: Theme.purple, aqua: Theme.aqua,
-                orange: Theme.orange, accentLight: Theme.accentLight,
-                ansi0: Theme.ansi0, ansi1: Theme.ansi1, ansi2: Theme.ansi2, ansi3: Theme.ansi3, ansi4: Theme.ansi4,
-                ansi5: Theme.ansi5, ansi6: Theme.ansi6, ansi7: Theme.ansi7
+                bgHard: r.bgHard, fg: r.fg, bg2: r.bg2, highlight: colors.highlight, gray: r.gray, red: n.red,
+                green: n.green, yellow: n.yellow, blue: n.blue, purple: n.purple, aqua: n.aqua,
+                orange: n.orange, accentLight: colors.accentLight,
+                ansi0: a[0], ansi1: a[1], ansi2: a[2], ansi3: a[3], ansi4: a[4], ansi5: a[5], ansi6: a[6], ansi7: a[7]
             })
         } catch (e) {
             return
@@ -818,14 +818,15 @@ Singleton {
     property string btopWanted: ""
     property bool btopLoaded: false
     property bool btopAgain: false
-    function applyBtop() {
+    function applyBtop(colors) {
+        const r = colors.roles, n = colors.named
         // (a color that does not pass keeps the file as it was)
         try {
             btopWanted = Btop.themeText({
-                bgHard: Theme.bgHard, bg1: Theme.bg1, bg2: Theme.bg2, line: Theme.line, highlight: Theme.highlight,
-                fg: Theme.fg, fg4: Theme.fg4, gray: Theme.gray,
-                red: Theme.red, green: Theme.green, yellow: Theme.yellow, orange: Theme.orange, blue: Theme.blue,
-                purple: Theme.purple, aqua: Theme.aqua, accentLight: Theme.accentLight
+                bgHard: r.bgHard, bg1: r.bg1, bg2: r.bg2, line: colors.line, highlight: colors.highlight,
+                fg: r.fg, fg4: r.fg4, gray: r.gray,
+                red: n.red, green: n.green, yellow: n.yellow, orange: n.orange, blue: n.blue,
+                purple: n.purple, aqua: n.aqua, accentLight: colors.accentLight
             })
         } catch (e) {
             return
@@ -885,16 +886,16 @@ Singleton {
     property bool lazygitThemeLoaded: false
     property bool lazygitDeltaLoaded: false
     property bool lazygitAgain: false
-    function applyLazygit() {
-        const colors = {
-            bgHard: String(Theme.bgHard), bg1: String(Theme.bg1), bg2: String(Theme.bg2), fg: String(Theme.fg),
-            line: String(Theme.line), rowFill: String(Theme.rowFill),
-            gray: String(Theme.gray), red: String(Theme.red), green: String(Theme.green), yellow: String(Theme.yellow),
-            blue: String(Theme.blue), aqua: String(Theme.aqua), accentLight: String(Theme.accentLight)
+    function applyLazygit(colors) {
+        const r = colors.roles, n = colors.named
+        const own = {
+            bgHard: r.bgHard, bg1: r.bg1, bg2: r.bg2, fg: r.fg, line: colors.line, rowFill: colors.rowFill,
+            gray: r.gray, red: n.red, green: n.green, yellow: n.yellow, blue: n.blue, aqua: n.aqua,
+            accentLight: colors.accentLight
         }
         try {
-            lazygitTheme = Lazygit.themeYaml(colors)
-            lazygitDelta = Lazygit.deltaConf(colors, syntaxTheme)
+            lazygitTheme = Lazygit.themeYaml(own)
+            lazygitDelta = Lazygit.deltaConf(own, syntaxTheme)
         } catch (e) {
             return
         }
@@ -1071,7 +1072,7 @@ Singleton {
     function applyGtkCss(colors) {
         if (colors === null)
             return
-        const active = colors.material.active === true
+        const active = Materials.isOled(colors)
         try {
             const c = { bgHard: colors.roles.bgHard, bg1: colors.roles.bg1, fg: colors.roles.fg, line: colors.line }
             gtkJobs = Gtkcss.FILES.map(f => ({ dir: `${gtkConfigHome}/${f.dir}`, rel: f.rel, active: active,
