@@ -102,6 +102,11 @@ Singleton {
     function removeWallpaper(w) {
         wallpapers = wallpapers.filter(x => x !== w)
     }
+    // The desktop's picture on a screen (wallpaper/Wallpaper: its picture and
+    // fill), or null; the glass draws it again behind the bar
+    function wallpaperOn(name) {
+        return wallpapers.find(w => w.screenName === name) ?? null
+    }
     function wallpapersSettled() {
         return wallpapers.every(w => w.settled)
     }

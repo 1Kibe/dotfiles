@@ -80,6 +80,12 @@ Item {
         const at = top + y + bodyFarEdge
         return mirrored ? at <= 0.5 : at >= frame.screen.height - 0.5
     }
+
+    // ── The glass (bar/FrameGlass) ──
+    // It needs to see what is behind it: until the captures exist, the frame
+    // is frosted while it shows
+    readonly property bool glassSees: true
+
     // Its outline (SVG path), at (x, y) in the frame: Print's overlay keeps
     // its veil out of it (bar/CapturePanel)
     readonly property alias outline: shape.outline

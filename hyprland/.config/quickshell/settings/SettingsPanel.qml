@@ -5,6 +5,7 @@ import qs.theme
 import qs.state
 import qs.bar
 import "ui"
+import "../bar/glassshape.js" as Glass
 
 // The settings (Super+S): drawn in the bar's own window (the frame, Bar.qml),
 // on the screen's left edge from x = 0, from the bar down to the bottom. One
@@ -68,6 +69,21 @@ Item {
     readonly property real slide: Theme.reduceMotion ? 0 : Math.round(-shape.implicitWidth * (1 - progress))
     // How much of the body is on the screen
     readonly property real visibleWidth: Math.max(0, panelWidth + slide)
+
+    // ── The glass (bar/FrameGlass) ──
+    // Never seen through: its room is reserved (bar/SettingsZone), so only
+    // the desktop is behind it; full of text, it asks for the denser look.
+    // Reduce motion: its box comes and goes at once, the content fades
+    readonly property bool glassSees: false
+    readonly property real glassDense: Theme.reduceMotion ? (progress > 0 ? 1 : 0) : progress
+    readonly property var glassBoxes: {
+        const g = visible && frame ? frame.glass ?? null : null
+        const right = Theme.reduceMotion ? (progress > 0 ? panelWidth : 0) : visibleWidth
+        const box = g !== null ? Glass.edgeDrawer(g.measures, right, progress) : null
+        return box !== null ? [box] : []
+    }
+    readonly property var glassRoom: ({ x: 0, y: 0, w: panelWidth, h: height })
+
     // The panel's width: wider while the theme editor is open (never more
     // than the screen has), animated like the drawers (the frame's shape
     // follows every frame)
@@ -196,6 +212,7 @@ Item {
             bodyHeight: root.roomHeight
             progress: root.progress
             unroll: false
+            fill: Theme.faded(Theme.barFill, root.frame ? root.frame.glassShade ?? 0 : 0)
             width: implicitWidth
             height: implicitHeight
         }

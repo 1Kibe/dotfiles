@@ -198,6 +198,12 @@ PanelWindow {
         restoreMode: Binding.RestoreNone
     }
 
+    // ── The glass (bar/FrameGlass, only with that material) ──
+    // Null without it; the fills of the bar's shapes fade as it comes over
+    // them (Theme.faded)
+    readonly property var glass: glassLoader.item
+    readonly property real glassShade: glass ? glass.shade : 0
+
     // The bar, with the same side gaps as the windows
     Item {
         id: bar
@@ -217,6 +223,7 @@ PanelWindow {
             cornerRight: root.cornerRight
             stretchLeft: Theme.gap * root.edgeLeft
             stretchRight: Theme.gap * root.edgeRight
+            fill: Theme.faded(Theme.barFill, root.glassShade)
         }
 
         // The panels' shapes (AttachedPanel), in the window's coordinates:
@@ -227,6 +234,25 @@ PanelWindow {
             y: -bar.y
             width: root.width
             height: root.height
+        }
+
+        // Read only with the material on: an error in it never reaches the
+        // bar nor the lock (the frosted fill stays)
+        Loader {
+            id: glassLoader
+            x: -bar.x
+            y: -bar.y
+            width: root.width
+            height: root.height
+            readonly property bool wanted: Theme.glass
+            function load() {
+                if (wanted)
+                    setSource(Qt.resolvedUrl("FrameGlass.qml"), { frame: root })
+                else
+                    source = ""
+            }
+            onWantedChanged: load()
+            Component.onCompleted: load()
         }
 
         // The items, in the three areas chosen in Configurações → Barra

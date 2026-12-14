@@ -54,6 +54,9 @@ Variants {
         // The picture asked is on screen (a change of profile waits for it
         // under the frozen frame, state/SwapState)
         readonly property bool settled: !checking && swapper.settled
+        // What is on this screen, for the glass (state/SwapState wallpaperOn)
+        readonly property string screenName: modelData.name
+        readonly property string picture: here && shown !== "" ? fileUrl(shown) : ""
         Component.onDestruction: SwapState.removeWallpaper(root)
 
         function pick() {
@@ -99,7 +102,7 @@ Variants {
             id: swapper
             anchors.fill: parent
             instant: SwapState.covering
-            source: root.here && root.shown !== "" ? root.fileUrl(root.shown) : ""
+            source: root.picture
             fill: root.fill
         }
     }

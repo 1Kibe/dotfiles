@@ -599,6 +599,10 @@ Item {
         : Math.min(attachRadius, Theme.radius * Math.max(0, Math.min(1, (screenWidth - firstShown.x) / Math.max(1, boxWidth * 0.3))))
     readonly property var outline: Pile.outline(screenWidth, segments, junction, Theme.radius, topRadius, Theme.cornerSmoothing)
 
+    // ── The glass (bar/FrameGlass) ──
+    // It needs to see what is behind it while it shows
+    readonly property bool glassSees: visible && !hidden
+
     Shape {
         parent: root.frame ? root.frame.shapeLayer : root
         width: root.screenWidth
