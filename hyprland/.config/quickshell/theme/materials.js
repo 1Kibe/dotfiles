@@ -1,10 +1,12 @@
 .pragma library
 .import "palettes.js" as Palettes
+.import "../lock/backdrop.js" as Ink
 
 // The materials a resolved theme can be given (Configurações → Temas → Material).
-// "solid" leaves the theme as it is; "oled" is a pure function of a dark flavor:
-// true black where the screen is large and still, near-black steps with a touch
-// of the theme's hue, text with a brightness ceiling and a contrast floor, and
+// "solid" leaves the theme as it is; "glass" keeps the theme and adds what the
+// shell draws with (below); "oled" is a pure function of a dark flavor: true
+// black where the screen is large and still, near-black steps with a touch of
+// the theme's hue, text with a brightness ceiling and a contrast floor, and
 // the terminal's tones kept readable over black. Plain JS: read by
 // state/SettingsApply, the editor, the theme grid and the tests. Nothing here
 // reads text of a user: every input is a "#rrggbb" of a checked theme.
@@ -138,15 +140,119 @@ function oled(f) {
     })
 }
 
+// ── Glass ──
+// Behind text the glass is never lighter than `limit` with light ink, nor
+// darker with dark ink (relative luminance; the shader adds `ground` until it
+// holds); `dense` is the same for a panel full of text (the settings), and
+// `ground` the farthest the ground's own luminance may be toward it
+var GLASS = {
+    dark: { limit: 0.05, dense: 0.035, ground: 0.03 },
+    light: { limit: 0.6, dense: 0.67, ground: 0.72 }
+}
+// The hover veil over the glass (Theme.veil), and what every ink reaches over
+// both, measured on grays: a little over 4.5, for the colored ones
+var GLASS_VEIL = 0.05
+var GLASS_INK = 4.6
+// The glass's colors and the strength each one starts with
+var GLASS_COLORS = ["auto", "dark", "light", "accent", "clear"]
+var GLASS_START = { auto: 0.3, dark: 0.3, light: 0.45, accent: 0.3, clear: 0 }
+
+function blend(a, b, t) {
+    const pb = rgb(b)
+    return hex(rgb(a).map((x, i) => x + (pb[i] - x) * t))
+}
+function grayAt(y) {
+    const v = Ink.grayOf(y)
+    return hex([v, v, v])
+}
+// Whether the ink over the glass is the light one: the color decides it
+// ("dark", "light"); with any other color, the flavor
+function glassDark(color, escuro) {
+    return color === "dark" ? true : color === "light" ? false : escuro !== false
+}
+// A flavor turned to the other tone, for a theme that has none of it: steps
+// of its own hue at fixed lightness, its own tones as the ink
+function turned(f, dark) {
+    const tint = hsl(f.roles.bg1)
+    const sat = Math.min(tint.s, dark ? SAT_MAX : 0.25)
+    const at = dark ? { bgDeep: 0.06, bgHard: 0.09, bg: 0.13, bg1: 0.19, bg2: 0.26 }
+                    : { bgDeep: 0.84, bgHard: 0.92, bg: 0.95, bg1: 0.87, bg2: 0.79 }
+    const roles = {}
+    for (const k of Object.keys(at))
+        roles[k] = fromHsl(tint.h, sat, at[k])
+    const ink = dark ? f.roles.bg : f.roles.bgHard
+    roles.fg = roles.text = ink
+    roles.fg2 = blend(ink, roles.bg, 0.12)
+    roles.fg4 = blend(ink, roles.bg, 0.25)
+    roles.gray = blend(ink, roles.bg, 0.35)
+    return Object.assign({}, f, { roles: roles, escuro: dark, onAccent: Palettes.textOn(f.accent, roles),
+                                  onAccentLight: Palettes.textOn(f.accentLight, roles) })
+}
+// The tone itself where it already reads over `range`, else the same hue
+// lighter (light ink) or darker (dark ink), no more than needed
+function inkOn(c, dark, range) {
+    if (Ink.worst(Ink.luminance(c), range) >= GLASS_INK)
+        return c
+    const s = Ink.shifted(c, dark ? 1 : -1, GLASS_INK, range)
+    return s !== null ? s.color : dark ? "#ffffff" : "#000000"
+}
+// The ground: the flavor's own, moved toward black (white) while it is past
+// what the limit needs (a theme of the owner's own may be)
+function groundOf(c, dark, most) {
+    let g = c.toLowerCase()
+    for (let t = 0.05; t <= 1 && (dark ? Palettes.luminance(g) > most : Palettes.luminance(g) < most); t += 0.05)
+        g = blend(c, dark ? "#000000" : "#ffffff", t)
+    return g
+}
+
+// The glass: the theme's own colors stay for everything outside the shell;
+// `shell` is what the shell itself draws with (the tone of the glass's color,
+// inks that read over it), `glass` what the shader is given.
+// options: { color, strength (0-1), other: the theme's flavor of the other tone, resolved, or null }
+function glass(f, options) {
+    const o = options !== null && typeof options === "object" ? options : {}
+    const color = GLASS_COLORS.includes(o.color) ? o.color : "auto"
+    const strength = typeof o.strength === "number" && o.strength >= 0 && o.strength <= 1 ? o.strength : GLASS_START[color]
+    const dark = glassDark(color, f.escuro)
+    const base = dark === (f.escuro !== false) ? f
+               : usable(o.other) && (o.other.escuro !== false) === dark ? o.other : turned(f, dark)
+    const b = dark ? GLASS.dark : GLASS.light
+    const ground = groundOf(dark ? base.roles.bgHard : base.roles.bg, dark, b.ground)
+    // The worst the ink sits on: the limit under the hover veil, which is made
+    // of fg as it ends up
+    const over = ink => {
+        const y = Palettes.luminance(blend(grayAt(b.limit), ink, GLASS_VEIL))
+        return dark ? { lo: 0, hi: Math.max(b.limit, y) } : { lo: Math.min(b.limit, y), hi: 1 }
+    }
+    const range = over(inkOn(base.roles.fg.toLowerCase(), dark, over(dark ? "#ffffff" : "#000000")))
+    const roles = {}
+    for (const k of Palettes.ROLES)
+        roles[k] = ["fg", "fg2", "fg4", "text", "gray"].includes(k) ? inkOn(base.roles[k].toLowerCase(), dark, range)
+                                                                    : base.roles[k].toLowerCase()
+    const named = {}
+    for (const k of Palettes.NAMED)
+        named[k] = inkOn(base.named[k].toLowerCase(), dark, range)
+    const accentLight = inkOn(base.accentLight.toLowerCase(), dark, range)
+    return Object.assign(plain(f, { id: "glass", active: true, reason: "" }), {
+        shell: { roles: roles, named: named, accent: base.accent, accentLight: accentLight, dark: dark,
+                 onAccent: base.onAccent, onAccentLight: dark ? base.onAccentLight : Palettes.textOn(accentLight, roles) },
+        glass: { tint: color === "accent" ? base.accent.toLowerCase() : ground, strength: color === "clear" ? 0 : strength,
+                 ground: ground, light: dark ? roles.fg : roles.bg, limit: b.limit, dense: b.dense }
+    })
+}
+
 // A resolved theme given a material: "oled" (an active one only in a dark
-// flavor) or anything else, which is "solid" (today's colors untouched).
-// Never changes its input; null for an input that cannot be worked on.
-// Result: the resolved theme plus line (separator and thin border), highlight
-// (selection) and rowFill (a chosen row), and material: { id, active, reason }
-// (reason "claro": the OLED was asked for in a light flavor and is not used)
-function applyMaterial(resolved, material) {
+// flavor), "glass" (with its options, see glass above) or anything else,
+// which is "solid" (today's colors untouched). Never changes its input; null
+// for an input that cannot be worked on. Result: the resolved theme plus
+// line (separator and thin border), highlight (selection) and rowFill (a
+// chosen row), and material: { id, active, reason } (reason "claro": the
+// OLED was asked for in a light flavor and is not used)
+function applyMaterial(resolved, material, options) {
     if (!usable(resolved))
         return null
+    if (material === "glass")
+        return glass(resolved, options)
     if (material !== "oled")
         return plain(resolved, { id: "solid", active: false, reason: "" })
     // (light only when it says so: the rest of the shell takes a theme without
@@ -154,4 +260,10 @@ function applyMaterial(resolved, material) {
     if (resolved.escuro === false)
         return plain(resolved, { id: "oled", active: false, reason: "claro" })
     return oled(resolved)
+}
+
+// Whether the OLED is in use in a result of applyMaterial ("active" alone
+// is also true for the glass)
+function isOled(c) {
+    return c !== null && typeof c === "object" && c.material.id === "oled" && c.material.active === true
 }

@@ -152,6 +152,20 @@ function resolve(theme, flavorId, accentId) {
              onAccentLight: light ? textOn(pair.light, r) : r.bgHard }
 }
 
+// The theme's flavor of the other tone, resolved with the same accent: the
+// place of the same strength first ("darkHard" → "lightHard"), then the plain
+// one, then any of that tone; null when the theme has none
+function opposite(theme, flavorId, accentId) {
+    const has = flavors(theme).map(f => f.id)
+    if (has.length === 0)
+        return null
+    const here = has.includes(flavorId) ? flavorId : has[0]
+    const from = darkPlace(here) ? "dark" : "light"
+    const to = darkPlace(here) ? "light" : "dark"
+    const id = [here.replace(from, to), to].concat(has).find(x => has.includes(x) && x.startsWith(to))
+    return id === undefined ? null : resolve(theme, id, accentId)
+}
+
 // The text over a fill of a light flavor: bgHard or fg, whichever reads
 // better; when neither reaches 4.5, a dark tone of the fill's own color, if
 // that reads better still (the fill itself stays as it is)
