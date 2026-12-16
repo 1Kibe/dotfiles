@@ -130,10 +130,10 @@ Item {
     // ── Its look ──
     // How much of the panels' part is a panel full of text (the settings)
     readonly property real dense: Math.max(0, ...frame.shown.map(p => p.glassDense ?? 0))
-    readonly property real blurBar: Theme.glassFrost * Theme.glassFrostRadius
-    // The settings are blurred as the drawers are; what is stronger there is
-    // the limit, and it is already the final one as soon as they open
-    readonly property real blurPanel: blurBar
+    // One rim and one blur for the bar and everything that hangs from it; what
+    // is stronger under the settings is the limit, and it is already the final
+    // one as soon as they open
+    readonly property real blur: Theme.glassFrost * Theme.glassFrostRadius
     readonly property real limitPanel: dense > 0 ? Theme.glassDenseLimit : Theme.glassLimit
 
     // ── What is behind it ──
@@ -141,8 +141,7 @@ Item {
     // place of every panel showing (so it does not change while one opens; its
     // height rounded up to 128, because a panel's place follows its content as
     // it grows), with room around for the rim and the blur
-    readonly property real reach: Glass.margin(Theme.glassIntensity, Math.max(Theme.glassRefractionBar, Theme.glassRefraction),
-                                               Math.max(Theme.glassLipBar, Theme.glassLip), Theme.glassAberration, blurBar)
+    readonly property real reach: Glass.margin(Theme.glassIntensity, Theme.glassRefraction, Theme.glassLip, Theme.glassAberration, blur)
     readonly property rect region: {
         const list = [{ x: 0, y: 0, w: width, h: Theme.barHeight }]
         for (const p of frame.shown) {
@@ -249,16 +248,16 @@ Item {
         property vector4d corner7: root.quad(root.packed.corners[7])
         property vector4d neckA: root.quad(root.packed.necks.slice(0, 4))
         property vector4d neckB: root.quad(root.packed.necks.slice(4, 8))
-        property vector4d rimBar: Qt.vector4d(Theme.glassBezelBar, Theme.glassRefractionBar, Theme.glassLipBar,
-                                              root.frame.atBottom ? root.height - root.barEdge : root.barEdge)
-        property vector4d rimPanel: Qt.vector4d(Theme.glassBezel, Theme.glassRefraction, Theme.glassLip, Theme.glassBlend)
+        property vector4d rim: Qt.vector4d(Theme.glassBezel, Theme.glassRefraction, Theme.glassLip,
+                                           root.frame.atBottom ? root.height - root.barEdge : root.barEdge)
         property vector4d look: Qt.vector4d(Theme.glassIntensity, Theme.glassShine, Theme.glassAberration,
                                             root.frame.atBottom ? -1 : 1)
-        property vector4d blurLimit: Qt.vector4d(root.blurBar, root.blurPanel, Theme.glassLimit, root.limitPanel)
+        property vector4d limits: Qt.vector4d(root.blur, Theme.glassLimit, root.limitPanel, Theme.glassBlend)
         property color tint: Theme.glassTint
         property color ground: Theme.glassGround
         property color light: Theme.glassLight
         property real boxCount: root.packed.count
         property real side: Theme.dark ? 1 : -1
+        property vector2d frame: Qt.vector2d(root.width, root.height)
     }
 }

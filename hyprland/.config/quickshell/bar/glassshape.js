@@ -120,7 +120,7 @@ function bounds(list, margin, width, height, ratio) {
 }
 
 // How far outside itself the glass reads: the rim's reach, split by the
-// colors, and the blur (pull, lip and blur: the largest of the two looks)
+// colors, and the blur
 function margin(intensity, pull, lip, aberration, blur) {
     return Math.ceil(intensity * (pull + lip) * (1 + aberration) + blur + 2)
 }

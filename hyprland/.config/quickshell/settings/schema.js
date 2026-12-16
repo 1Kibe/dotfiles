@@ -290,7 +290,7 @@ var KEYS = {
                   desc: "Escuro e Claro também trocam o tom de todo o shell",
                   options: opts([["auto", "Do sabor"], ["dark", "Escuro"], ["light", "Claro"], ["accent", "Destaque"],
                                  ["clear", "Transparente"]]), syn: ["vidro", "tinta", "tom"] },
-    glassStrength: { profile: true, def: 0.3, type: "real", min: 0, max: 1, step: 0.05, format: "percent", page: "temas",
+    glassStrength: { profile: true, def: 0.15, type: "real", min: 0, max: 1, step: 0.05, format: "percent", page: "temas",
                      card: "vidro", label: "Força da cor", desc: "Onde o fundo passa do limite de leitura, o vidro ganha mais cor",
                      syn: ["vidro", "tinta"] },
     glassIntensity: { profile: true, def: 0.6, type: "real", min: 0, max: 1, step: 0.05, format: "percent", page: "temas",

@@ -77,7 +77,7 @@ Singleton {
     // each 0-1 of the measures below. On, the roles above are the glass's
     // tone with inks that read over it (theme/materials.js)
     property bool glass: false
-    property color glassTint: root.alpha(bgHard, 0.3)
+    property color glassTint: root.alpha(bgHard, 0.15)
     property color glassGround: bgHard
     property color glassLight: fg
     property real glassLimit: 0.05
@@ -86,20 +86,17 @@ Singleton {
     property real glassFrost: 0.25
     property real glassShine: 0.6
     property real glassAberration: 0.35
-    // The measures, the same for every panel: the corners, how widely a panel
-    // joins the bar and how far past its edge the bar's rim becomes the
-    // panels'; each rim's width, pull and lip and the blur's reach, all at
-    // 100%
+    // The measures, the same for the bar and every panel: the corners, how
+    // widely a panel joins the bar and how far past its edge the bar's limit
+    // becomes the panel's; the rim's width, pull and lip and the blur's
+    // reach, all at 100%
     readonly property int glassRadius: barRadius
     readonly property int glassNeck: 24
     readonly property int glassBlend: 48
-    readonly property real glassBezelBar: 3.6
-    readonly property int glassRefractionBar: 12
-    readonly property int glassLipBar: 78
-    readonly property int glassBezel: 46
-    readonly property int glassRefraction: 14
-    readonly property int glassLip: 117
-    readonly property int glassFrostRadius: 40
+    readonly property real glassBezel: 12.8
+    readonly property int glassRefraction: 43
+    readonly property int glassLip: 234
+    readonly property int glassFrostRadius: 12
     // The longest the first picture of what is behind a panel is waited for,
     // and the longest one panel is held for it (ms; waits, never scaled by
     // Theme.dur; the captures use them)

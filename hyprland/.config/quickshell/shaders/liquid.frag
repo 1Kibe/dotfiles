@@ -27,8 +27,10 @@ SOFTWARE.
 // The glass of the bar and of everything that hangs from it (bar/FrameGlass),
 // as one piece. Its outline is the smooth union of up to eight boxes, cut at
 // the bar's ends; the screen behind it (`source`, a texture made by the
-// shell) is bent only along a rim at the outline, blurred, colored, and kept
-// within a luminance the text can be read on. Nothing here moves by itself.
+// shell) is bent only along a rim at the outline, lightly blurred, colored,
+// and kept within a luminance the text can be read on. The bar and everything
+// that hangs from it have the same rim, blur and color; only the limit is
+// stronger under a panel full of text. Nothing here moves by itself.
 // Every length is in the window's units, from its top-left corner. Compiled
 // by install.sh into a .qsb that is not in the repo.
 
@@ -61,25 +63,29 @@ layout(std140, binding = 0) uniform buf {
     vec4 corner7;
     vec4 neckA;          // how widely boxes 0 to 3 join what came before (0's is not used)
     vec4 neckB;          // and boxes 4 to 7
-    vec4 rimBar;         // the bar's rim: its width, pull and lip; w: the bar's edge (y)
-    vec4 rimPanel;       // the panels' rim, the same; w: over how far past the edge it becomes theirs
+    vec4 rim;            // its width, pull and lip; w: the bar's edge (y)
     vec4 look;           // intensity, shine, aberration (0-1); w: the panels' way, 1 down, -1 up
-    vec4 blurLimit;      // blur radius (bar, panels), luminance limit (bar, panels)
+    vec4 limits;         // blur radius; luminance limit (bar, panels); w: over how far past the edge it becomes theirs
     vec4 tint;           // the glass's color, its strength as alpha (premultiplied)
     vec4 ground;         // what is added where the limit asks for it (opaque)
     vec4 light;          // the rim's light (opaque)
     float boxCount;
     float side;          // 1: never lighter than the limit (light text); -1: never darker
+    vec2 frame;          // the window's size
 };
 
 layout(binding = 1) uniform sampler2D source;
 
 const int TAPS = 12;
+const int STEPS = 6;
+const float GOLDEN_RATIO = 0.6180340;
 const float GOLDEN_ANGLE = 2.39996323;
 // Where the light comes from: the top left (y grows downwards)
 const vec2 LIGHT = vec2(-0.5547, -0.8321);
 // How far around a point the first step of the limit looks
 const float AROUND = 48.0;
+// Over how far one box's way of reading becomes its neighbour's
+const float JOIN = 24.0;
 
 // MATH BEGIN: numbers only, no vector and no texture. The tests read this
 // block out of this file and run it as it is
@@ -137,9 +143,9 @@ float outline(float px, float py, float soften) {
 }
 
 // 0 on the bar, 1 on what hangs from it, changing without a step past the
-// bar's edge: the rim, the blur and the limit follow it
+// bar's edge: the limit follows it
 float hangAt(float py) {
-    return smoothstep(0.0, rimPanel.w, (py - rimBar.w) * look.w);
+    return smoothstep(0.0, limits.w, (py - rim.w) * look.w);
 }
 
 // Across the rim: 1 on the outline, 0 where the rim ends and beyond
@@ -147,7 +153,7 @@ float edgeAt(float depth, float width) {
     return width > 0.0 ? 1.0 - smoothstep(0.0, width, depth) : 0.0;
 }
 
-// How far out the rim reads: the pull along all of it, the lip only on its
+// How far away the rim reads: the pull along all of it, the lip only on its
 // last pixels
 float shiftAt(float edge, float pull, float lip) {
     return edge * pull + pow(edge, 10.0) * lip;
@@ -161,6 +167,37 @@ float luminance(float r, float g, float b) {
     return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
 }
 
+// How far from the middle of a box (u, v: in its smaller side) the rim has
+// its whole pull: none near the middle, where the direction would flip
+float spreadAt(float u, float v) {
+    float l = sqrt(u * u + v * v);
+    return l > 1e-5 ? smoothstep(0.15, 0.45, l) / l : 0.0;
+}
+
+// Where a luminance ends up: as it is while far from the limit, then closer
+// and closer to it without passing it, so light parts keep their shades
+float landAt(float l, float limit) {
+    float far = side > 0.0 ? l : 1.0 - l;
+    float most = side > 0.0 ? limit : 1.0 - limit;
+    float knee = 0.6 * most;
+    float over = max(far - knee, 0.0);
+    float land = far - over + (most - knee) * (1.0 - exp(-over / (most - knee)));
+    return side > 0.0 ? land : 1.0 - land;
+}
+
+// The luminance asked of the surroundings: a little short of the limit, so
+// what is lighter than them keeps some of its shades. Much shorter and the
+// middle of a wide light area would be darker than its sides
+float restAt(float limit) {
+    return side > 0.0 ? 0.9 * limit : 1.0 - 0.9 * (1.0 - limit);
+}
+
+// How much of the limit the outline's last pixels are free of: bright there,
+// and gone before any text
+float freeAt(float edge) {
+    return smoothstep(0.77, 1.0, edge);
+}
+
 // The least ground that brings a color within the limit (0: it already is),
 // rounded to the safe side
 float groundFor(float r, float g, float b, float limit) {
@@ -169,7 +206,7 @@ float groundFor(float r, float g, float b, float limit) {
     }
     float lo = 0.0;
     float hi = 1.0;
-    for (int i = 0; i < 7; ++i) {
+    for (int i = 0; i < 9; ++i) {
         float m = 0.5 * (lo + hi);
         if ((luminance(mix(r, ground.x, m), mix(g, ground.y, m), mix(b, ground.z, m)) - limit) * side > 0.0) {
             lo = m;
@@ -199,6 +236,17 @@ float keptAxis(float start, float shift, float lo, float hi) {
     return start + sign(shift) * (min(a, knee) + over * knee / (over + knee));
 }
 
+// How much of one more step of the shift is still read there: 1 in the first
+// half of the room, then less and less
+float keptRate(float start, float shift, float lo, float hi) {
+    float knee = 0.5 * max(shift < 0.0 ? start - lo : hi - start, 0.0);
+    if (knee <= 0.0) {
+        return 0.0;
+    }
+    float part = knee / (max(abs(shift) - knee, 0.0) + knee);
+    return part * part;
+}
+
 // How many pixels of the picture one pixel of the rim reads across: near the
 // outline the shift grows fast, and reading that at the blur's level alone
 // leaves the colored band in steps
@@ -224,13 +272,35 @@ vec2 kept(vec2 start, vec2 to) {
                 keptAxis(start.y, to.y - start.y, srcRect.y, hi.y));
 }
 
+vec2 keptRates(vec2 start, vec2 to) {
+    vec2 hi = srcRect.xy + srcRect.zw;
+    return vec2(keptRate(start.x, to.x - start.x, srcRect.x, hi.x),
+                keptRate(start.y, to.y - start.y, srcRect.y, hi.y));
+}
+
 // The screen around px, blurred over `radius`: a few reads on a spiral, from
 // mip levels as coarse as the gaps between them, and never finer than what
-// one pixel of the rim reads across (`squeeze`)
-vec3 frosted(vec2 px, float radius, float squeeze) {
+// one pixel of the rim reads across (`spread`, the way it reads across).
+// Near the edge of what was captured a coarse level leans on the inside and
+// draws a dark line, so the level stops at the room left and the rest of the
+// spread is read in steps along it
+vec3 frosted(vec2 px, float radius, vec2 spread) {
+    vec2 hi = srcRect.xy + srcRect.zw;
+    vec2 room = max(min(px - srcRect.xy, hi - px), 0.0);
+    float want = 1.0 + length(spread);
+    float squeeze = min(want, 1.0 + min(room.x, room.y));
+    vec2 along = spread * (1.0 - squeeze / want);
     float squeezed = log2(max(1.0, squeeze * pixelRatio));
     if (radius < 0.5) {
-        return textureLod(source, sourceUv(px), squeezed).rgb;
+        if (dot(along, along) < 1e-4) {
+            return textureLod(source, sourceUv(px), squeezed).rgb;
+        }
+        vec3 steps = vec3(0.0);
+        for (int i = 0; i < STEPS; ++i) {
+            float t = (float(i) + 0.5) / float(STEPS) - 0.5;
+            steps += textureLod(source, sourceUv(px + along * t), squeezed).rgb;
+        }
+        return steps / float(STEPS);
     }
     float lod = max(log2(max(1.0, radius * pixelRatio * 0.5)), squeezed);
     vec3 sum = vec3(0.0);
@@ -238,7 +308,8 @@ vec3 frosted(vec2 px, float radius, float squeeze) {
         float k = float(i) + 0.5;
         float reach = radius * sqrt(k / float(TAPS));
         float angle = k * GOLDEN_ANGLE;
-        sum += textureLod(source, sourceUv(px + reach * vec2(cos(angle), sin(angle))), lod).rgb;
+        vec2 drift = along * (fract(k * GOLDEN_RATIO) - 0.5);
+        sum += textureLod(source, sourceUv(px + reach * vec2(cos(angle), sin(angle)) + drift), lod).rgb;
     }
     return sum / float(TAPS);
 }
@@ -252,6 +323,52 @@ vec2 outward(vec2 px, float soften) {
     return l > 1e-5 ? g / l : vec2(0.0, look.w);
 }
 
+vec4 boxAt(int i) {
+    return i < 4 ? (i < 2 ? (i < 1 ? box0 : box1) : (i < 3 ? box2 : box3))
+                 : (i < 6 ? (i < 5 ? box4 : box5) : (i < 7 ? box6 : box7));
+}
+vec4 cornerAt(int i) {
+    return i < 4 ? (i < 2 ? (i < 1 ? corner0 : corner1) : (i < 3 ? corner2 : corner3))
+                 : (i < 6 ? (i < 5 ? corner4 : corner5) : (i < 7 ? corner6 : corner7));
+}
+
+// Which way box i reads what is behind it: away from its middle sideways and
+// towards it up and down, so the rim shows the inside folded over. Only the
+// part of the box that shows counts: not what is past the screen nor, for a
+// panel, what is under the bar
+vec2 wayOf(int i, vec2 px) {
+    vec4 b = boxAt(i);
+    vec2 lo = max(b.xy, vec2(0.0));
+    vec2 hi = min(b.xy + b.zw, frame);
+    if (i > 0 && look.w > 0.0 && b.y < 0.0) {
+        lo.y = rim.w;
+    }
+    if (i > 0 && look.w < 0.0 && b.y + b.w > frame.y) {
+        hi.y = rim.w;
+    }
+    vec2 size = max(hi - lo, vec2(1.0));
+    vec2 p = (px - 0.5 * (lo + hi)) / size * min(size / min(size.x, size.y), vec2(7.6));
+    return vec2(p.x, -p.y) * spreadAt(p.x, p.y);
+}
+
+// The whole glass's way: each box's near it, joined where they meet, and
+// round a corner the corner's own (n: outward)
+vec2 wayAt(vec2 px, vec2 n) {
+    vec2 way = wayOf(0, px);
+    float d = boxDistance(px.x, px.y, box0.x, box0.y, box0.z, box0.w, corner0.x, corner0.y, corner0.z, corner0.w, 0.0);
+    for (int i = 1; i < 8; ++i) {
+        if (float(i) > boxCount - 0.5) {
+            break;
+        }
+        vec4 b = boxAt(i);
+        vec4 c = cornerAt(i);
+        float e = boxDistance(px.x, px.y, b.x, b.y, b.z, b.w, c.x, c.y, c.z, c.w, 0.0);
+        way = mix(way, wayOf(i, px), smoothstep(-JOIN, JOIN, d - e));
+        d = min(d, e);
+    }
+    return mix(way, vec2(n.x, -n.y), smoothstep(0.0, 0.5, min(abs(n.x), abs(n.y))));
+}
+
 void main() {
     vec2 px = itemPos + qt_TexCoord0 * itemSize;
     float dist = outline(px.x, px.y, 0.0);
@@ -262,22 +379,25 @@ void main() {
         return;
     }
 
-    float hang = hangAt(px.y);
     float depth = max(-dist, 0.0);
-    float width = mix(rimBar.x, rimPanel.x, hang);
-    float edge = edgeAt(depth, width);
-    float shift = look.x * shiftAt(edge, mix(rimBar.y, rimPanel.y, hang), mix(rimBar.z, rimPanel.z, hang));
+    float edge = edgeAt(depth, rim.x);
     // Past the rim and its light nothing below uses the direction
-    vec2 n = edge > 0.0 || depth < 6.0 ? outward(px, width) : vec2(0.0);
+    vec2 n = edge > 0.0 || depth < 6.0 ? outward(px, rim.x) : vec2(0.0);
 
-    float radius = mix(blurLimit.x, blurLimit.y, hang);
-    float squeeze = edge > 0.0 ? squeezeAt(depth, width, mix(rimBar.y, rimPanel.y, hang), mix(rimBar.z, rimPanel.z, hang), look.x) : 1.0;
-    vec2 at = kept(px, px + n * shift);
-    vec3 color = frosted(at, radius, squeeze);
-    float split = look.z * shift;
-    if (split > 0.25) {
-        color.r = frosted(kept(px, px + n * (shift - split)), radius, squeeze).r;
-        color.b = frosted(kept(px, px + n * (shift + split)), radius, squeeze).b;
+    vec3 color;
+    if (edge > 0.0) {
+        float shift = look.x * shiftAt(edge, rim.y, rim.z);
+        float split = look.z * shift;
+        vec2 way = wayAt(px, n);
+        vec2 to = px + way * shift;
+        vec2 spread = (squeezeAt(depth, rim.x, rim.y, rim.z, look.x) - 1.0) * way * keptRates(px, to);
+        color = frosted(kept(px, to), limits.x, spread);
+        if (split > 0.25) {
+            color.r = frosted(kept(px, px + way * (shift - split)), limits.x, spread).r;
+            color.b = frosted(kept(px, px + way * (shift + split)), limits.x, spread).b;
+        }
+    } else {
+        color = frosted(px, limits.x, vec2(0.0));
     }
 
     // The rim lightens on the side facing the light and darkens on the other
@@ -285,13 +405,14 @@ void main() {
     color = clamp(color + light.rgb * (0.2 * look.x * pow(edge, 4.0) * facing), 0.0, 1.0);
 
     // Its color, then the limit: what the surroundings ask for, which keeps
-    // the picture's own shades, and then whatever is still past it
+    // the picture's own shades, and then what is still near it or past it
     color = tint.rgb + color * (1.0 - tint.a);
-    float limit = mix(blurLimit.z, blurLimit.w, hang);
+    float limit = mix(limits.y, limits.z, hangAt(px.y));
     vec3 around = textureLod(source, sourceUv(px), log2(AROUND * pixelRatio)).rgb;
     around = tint.rgb + around * (1.0 - tint.a);
-    color = mix(color, ground.rgb, groundFor(around.r, around.g, around.b, limit));
-    color = mix(color, ground.rgb, groundFor(color.r, color.g, color.b, limit));
+    vec3 calm = mix(color, ground.rgb, groundFor(around.r, around.g, around.b, restAt(limit)));
+    calm = mix(calm, ground.rgb, groundFor(calm.r, calm.g, calm.b, landAt(luminance(calm.r, calm.g, calm.b), limit)));
+    color = mix(calm, color, freeAt(edge));
 
     // The light on the outline, strongest where it faces the light, with a
     // fainter one on the far side

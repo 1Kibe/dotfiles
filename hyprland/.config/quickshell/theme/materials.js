@@ -155,7 +155,7 @@ var GLASS_VEIL = 0.05
 var GLASS_INK = 4.6
 // The glass's colors and the strength each one starts with
 var GLASS_COLORS = ["auto", "dark", "light", "accent", "clear"]
-var GLASS_START = { auto: 0.3, dark: 0.3, light: 0.45, accent: 0.3, clear: 0 }
+var GLASS_START = { auto: 0.15, dark: 0.15, light: 0.45, accent: 0.3, clear: 0 }
 
 function blend(a, b, t) {
     const pb = rgb(b)
