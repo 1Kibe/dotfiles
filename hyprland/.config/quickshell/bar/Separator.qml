@@ -5,5 +5,5 @@ import qs.theme
 Rectangle {
     implicitWidth: 1
     implicitHeight: Theme.itemHeight - 8
-    color: Theme.bg2
+    color: Theme.markSoft
 }

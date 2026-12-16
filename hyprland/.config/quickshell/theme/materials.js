@@ -89,6 +89,25 @@ function floorTo(c, over, min) {
     return toWhite(c, hi)
 }
 
+// The bar's marks (an empty workspace, a ring's track, a separator): bg2
+// moved off what they sit on until it is seen (`mark`), and a softer one
+// (`markSoft`); fg4 where no tone of bg2's hue gets there
+var MARK = 3.05
+var MARK_SOFT = 1.8
+function marks(roles, dark, range) {
+    const at = least => {
+        const s = Ink.shifted(roles.bg2.toLowerCase(), dark ? 1 : -1, least, range)
+        return s !== null ? s.color : roles.fg4.toLowerCase()
+    }
+    return { mark: at(MARK), markSoft: at(MARK_SOFT) }
+}
+// What the bar is with no glass: its own color, whole (its opacity is left
+// out, as for the bar's text)
+function barRange(roles) {
+    const y = Palettes.luminance(roles.bgHard)
+    return { lo: y, hi: y }
+}
+
 // A resolved theme (Palettes.resolve) whose colors can all be worked on
 function usable(r) {
     if (r === null || typeof r !== "object" || r.roles === null || typeof r.roles !== "object"
@@ -98,9 +117,10 @@ function usable(r) {
 }
 
 // The theme as it is, plus the three roles the generators ask for (today's
-// roles) and what the material did
+// roles), the bar's marks and what the material did
 function plain(r, info) {
-    return Object.assign({}, r, { line: r.roles.bg2, highlight: r.roles.bg2, rowFill: r.roles.bg1, material: info })
+    const roles = Object.assign({}, r.roles, marks(r.roles, r.escuro !== false, barRange(r.roles)))
+    return Object.assign({}, r, { roles: roles, line: r.roles.bg2, highlight: r.roles.bg2, rowFill: r.roles.bg1, material: info })
 }
 
 // The OLED material of a dark flavor
@@ -129,6 +149,7 @@ function oled(f) {
     for (let i = 1; i <= 6; i++)
         ansi[i] = floorTo(ansi[i], BLACK, ANSI_MIN)
     ansi[7] = floorTo(capSet([ansi[7]])[0], BLACK, ANSI7_MIN)
+    Object.assign(roles, marks(roles, true, barRange(roles)))
     const highlight = step("highlight")
     // (the text over the accent is the flavor's bgHard in a dark flavor:
     // the new one, black)
@@ -229,6 +250,7 @@ function glass(f, options) {
     for (const k of Palettes.ROLES)
         roles[k] = ["fg", "fg2", "fg4", "text", "gray"].includes(k) ? inkOn(base.roles[k].toLowerCase(), dark, range)
                                                                     : base.roles[k].toLowerCase()
+    Object.assign(roles, marks(roles, dark, range))
     const named = {}
     for (const k of Palettes.NAMED)
         named[k] = inkOn(base.named[k].toLowerCase(), dark, range)

@@ -25,6 +25,11 @@ Singleton {
     // Text of the bar: white here; a theme gives its own fg
     property color text: "#ffffff"
     property color gray: "#928374"
+    // The bar's marks: bg2 moved off the bar until it is seen (an empty
+    // workspace) and a softer one (a ring's track, a separator); set with the
+    // colors (theme/materials.js marks)
+    property color mark: "#726a66"
+    property color markSoft: "#504945"
     property color yellow: "#fabd2f"
     property color orange: "#fe8019"
     property color red: "#fb4934"
@@ -137,11 +142,13 @@ Singleton {
     readonly property color clear: root.alpha(bgHard, 0)
 
     // Workspace dots: empty, with windows, active (a longer dash)
-    readonly property color dotEmpty: bg2
+    readonly property color dotEmpty: mark
     readonly property color dotBusy: fg4
     readonly property color dotActive: accentLight
     readonly property int dotSize: 8
     readonly property int dotActiveWidth: 24
+    // The ring of an empty dot (inside its size)
+    readonly property real dotRing: 1.5
 
     // Configurações → Fontes e animações: the families, and the text size as
     // a factor (90–130 %) of the base size
@@ -211,7 +218,7 @@ Singleton {
     // System monitor rings (bar and panel)
     readonly property int ringSize: 20       // in the bar
     readonly property int ringBigSize: 64    // in the panel
-    readonly property color ringTrack: bg2
+    readonly property color ringTrack: markSoft
     readonly property color ringNormal: accentLight
     readonly property int usageWarn: 70      // CPU and RAM, percent
     readonly property int usageCrit: 90

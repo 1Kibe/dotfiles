@@ -149,6 +149,8 @@ Singleton {
             Theme[name] = s.named[name]
         for (let i = 0; i < 8; i++)
             Theme["ansi" + i] = c.ansi[i]
+        Theme.mark = s.roles.mark
+        Theme.markSoft = s.roles.markSoft
         Theme.accent = s.accent
         Theme.accentLight = s.accentLight
         Theme.onAccent = s.onAccent

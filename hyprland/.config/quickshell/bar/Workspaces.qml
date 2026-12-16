@@ -94,8 +94,12 @@ RowLayout {
                 width: parent.width
                 height: Theme.dotSize
                 radius: height / 2
-                // Hover first, then active, with windows, empty
-                color: mouse.containsMouse ? Theme.text : dot.here ? Theme.dotActive : dot.busy ? Theme.dotBusy : Theme.dotEmpty
+                // Hover first, then active, with windows; an empty one is a
+                // ring, so it reads over any background
+                readonly property bool empty: !mouse.containsMouse && !dot.here && !dot.busy
+                color: empty ? "transparent" : mouse.containsMouse ? Theme.text : dot.here ? Theme.dotActive : Theme.dotBusy
+                border.width: empty ? Theme.dotRing : 0
+                border.color: Theme.dotEmpty
                 Behavior on color {
                     ColorAnimation { duration: 150 }
                 }
