@@ -101,6 +101,17 @@ function marks(roles, dark, range) {
     }
     return { mark: at(MARK), markSoft: at(MARK_SOFT) }
 }
+// The warning and alert arcs of a ring: yellow and red where they already
+// stand off its track (markSoft) by RING, else moved away from it
+var RING = 2.0
+function rings(roles, named, dark) {
+    const y = Palettes.luminance(roles.markSoft)
+    const at = c => {
+        const s = Ink.shifted(c.toLowerCase(), dark ? 1 : -1, RING, { lo: y, hi: y })
+        return s !== null ? s.color : c.toLowerCase()
+    }
+    return { ringWarn: at(named.yellow), ringCrit: at(named.red) }
+}
 // What the bar is with no glass: its own color, whole (its opacity is left
 // out, as for the bar's text)
 function barRange(roles) {
@@ -120,6 +131,7 @@ function usable(r) {
 // roles), the bar's marks and what the material did
 function plain(r, info) {
     const roles = Object.assign({}, r.roles, marks(r.roles, r.escuro !== false, barRange(r.roles)))
+    Object.assign(roles, rings(roles, r.named, r.escuro !== false))
     return Object.assign({}, r, { roles: roles, line: r.roles.bg2, highlight: r.roles.bg2, rowFill: r.roles.bg1, material: info })
 }
 
@@ -150,6 +162,7 @@ function oled(f) {
         ansi[i] = floorTo(ansi[i], BLACK, ANSI_MIN)
     ansi[7] = floorTo(capSet([ansi[7]])[0], BLACK, ANSI7_MIN)
     Object.assign(roles, marks(roles, true, barRange(roles)))
+    Object.assign(roles, rings(roles, f.named, true))
     const highlight = step("highlight")
     // (the text over the accent is the flavor's bgHard in a dark flavor:
     // the new one, black)
@@ -254,6 +267,7 @@ function glass(f, options) {
     const named = {}
     for (const k of Palettes.NAMED)
         named[k] = inkOn(base.named[k].toLowerCase(), dark, range)
+    Object.assign(roles, rings(roles, named, dark))
     const accentLight = inkOn(base.accentLight.toLowerCase(), dark, range)
     return Object.assign(plain(f, { id: "glass", active: true, reason: "" }), {
         shell: { roles: roles, named: named, accent: base.accent, accentLight: accentLight, dark: dark,

@@ -151,6 +151,8 @@ Singleton {
             Theme["ansi" + i] = c.ansi[i]
         Theme.mark = s.roles.mark
         Theme.markSoft = s.roles.markSoft
+        Theme.ringWarn = s.roles.ringWarn
+        Theme.ringCrit = s.roles.ringCrit
         Theme.accent = s.accent
         Theme.accentLight = s.accentLight
         Theme.onAccent = s.onAccent

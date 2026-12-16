@@ -30,6 +30,10 @@ Singleton {
     // colors (theme/materials.js marks)
     property color mark: "#726a66"
     property color markSoft: "#504945"
+    // A ring's warning and alert arcs: yellow and red, moved off its track
+    // where they are too close to it (theme/materials.js rings)
+    property color ringWarn: "#fabd2f"
+    property color ringCrit: "#fb4934"
     property color yellow: "#fabd2f"
     property color orange: "#fe8019"
     property color red: "#fb4934"
@@ -425,7 +429,7 @@ Singleton {
 
     // Normal, yellow or red by load
     function loadColor(value, warn, crit) {
-        return value >= crit ? red : value >= warn ? yellow : ringNormal
+        return value >= crit ? ringCrit : value >= warn ? ringWarn : ringNormal
     }
 
     // Animations: short, no bounce on panels (the spring is only on items)
