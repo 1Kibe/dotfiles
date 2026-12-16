@@ -482,8 +482,10 @@ Item {
                                 room = 0
                                 drop.restart()
                             }
-                        } else if (goOut.running) {
+                        } else if (goOut.running || (everShown && drop.running)) {
+                            // (also back after the slide, its row not gone yet)
                             goOut.stop()
+                            drop.stop()
                             enter()
                         } else if (shows && !everShown) {
                             enter()
@@ -530,7 +532,10 @@ Item {
                             duration: Theme.dur(Theme.motionEdgeClose)
                             easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveStandard
                         }
-                        ScriptAction { script: root.remove(slot.cardId) }
+                        // Never from here: with no animation all of this runs
+                        // inside the change of "leaving", and a row cannot be
+                        // removed from within its own change
+                        ScriptAction { script: drop.restart() }
                     }
                 }
             }
