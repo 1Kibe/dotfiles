@@ -25,7 +25,7 @@ Item {
         width: 26; height: 26; radius: 6
         color: root.value
         border.width: 1
-        border.color: Theme.bg2
+        border.color: Theme.mark
         MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor

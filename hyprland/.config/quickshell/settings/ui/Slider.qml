@@ -52,7 +52,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             height: 4
             radius: 2
-            color: Theme.bg2
+            color: Theme.markSoft
             Rectangle {
                 width: parent.width * root.shown
                 height: parent.height

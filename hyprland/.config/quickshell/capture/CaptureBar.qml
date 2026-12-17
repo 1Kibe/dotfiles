@@ -29,7 +29,7 @@ Item {
         implicitHeight: 18
         Layout.leftMargin: 4
         Layout.rightMargin: 4
-        color: Theme.bg2
+        color: Theme.markSoft
     }
 
     RowLayout {

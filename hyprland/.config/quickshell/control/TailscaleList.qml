@@ -205,7 +205,7 @@ ColumnLayout {
                 required property int index
                 divider: index > 0
                 dot: true
-                dotColor: modelData.online ? Theme.green : Theme.bg2
+                dotColor: modelData.online ? Theme.green : Theme.mark
                 text: root.shownName(modelData, index)
                 textColor: modelData.online ? Theme.fg : Theme.gray
                 detail: modelData.online ? (modelData.ips.length > 0 ? root.shownIp(modelData.ips[0]) : "")

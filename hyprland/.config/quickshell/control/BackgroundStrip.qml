@@ -495,7 +495,7 @@ ColumnLayout {
                     x: 10
                     width: parent.width - 20
                     height: 1
-                    color: Theme.bg2
+                    color: Theme.markSoft
                 }
                 ListRow {
                     visible: !entryItem.e.isSeparator

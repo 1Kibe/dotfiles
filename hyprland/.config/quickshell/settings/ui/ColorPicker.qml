@@ -18,7 +18,7 @@ Rectangle {
     radius: Theme.radius
     color: Theme.bgHard
     border.width: 1
-    border.color: Theme.bg2
+    border.color: Theme.mark
 
     property real hue: 0
     property real sat: 0
@@ -105,7 +105,7 @@ Rectangle {
     }
     Row {
         x: 12; y: strip.y + strip.height + 12; spacing: 8
-        Rectangle { width: 28; height: 28; radius: 6; color: root.hexOf(); border.width: 1; border.color: Theme.bg2 }
+        Rectangle { width: 28; height: 28; radius: 6; color: root.hexOf(); border.width: 1; border.color: Theme.mark }
         Field {
             width: 104
             mono: true

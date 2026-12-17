@@ -18,15 +18,17 @@ Rectangle {
     property bool outline: false
     property bool flat: false
     signal clicked()
+    // The plain button: an outline, so it has a shape over any background
+    readonly property bool common: !danger && !primary && !outline && !flat
 
     implicitWidth: label.implicitWidth + 24
     implicitHeight: 28
     radius: Theme.radius
     color: danger ? Theme.danger : primary ? (mouse.containsMouse ? Theme.accentLight : Theme.accent)
            : outline || flat ? (mouse.containsMouse ? Theme.tinted(Theme.accent, 0.12) : Theme.clear)
-           : mouse.containsMouse ? Theme.bg2 : Theme.bg1
-    border.width: outline ? 1 : 0
-    border.color: Theme.accent
+           : mouse.containsMouse ? Theme.bg2 : "transparent"
+    border.width: outline || common ? 1 : 0
+    border.color: outline ? Theme.accent : Theme.mark
     Behavior on color {
         ColorAnimation { duration: Theme.dur(Theme.animFast) }
     }

@@ -16,7 +16,10 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: height / 2
-        color: root.checked ? Theme.accent : Theme.bg2
+        // Off: an outline, so it reads over any background
+        color: root.checked ? Theme.accent : "transparent"
+        border.width: root.checked ? 0 : Theme.dotRing
+        border.color: Theme.mark
         Behavior on color {
             ColorAnimation { duration: Theme.animFast }
         }

@@ -361,7 +361,7 @@ AttachedPanel {
         Layout.topMargin: 4
         Layout.bottomMargin: 4
         implicitHeight: 1
-        color: Theme.bg2
+        color: Theme.markSoft
     }
 
     PanelRow {

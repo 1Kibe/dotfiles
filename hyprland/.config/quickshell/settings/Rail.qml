@@ -105,7 +105,7 @@ Item {
                     anchors.centerIn: parent
                     width: 20
                     height: 1
-                    color: Theme.bg2
+                    color: Theme.markSoft
                 }
 
                 Rectangle {

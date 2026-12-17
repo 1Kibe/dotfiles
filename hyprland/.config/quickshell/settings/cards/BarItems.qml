@@ -133,7 +133,7 @@ Item {
                                 color: root.dragging === modelData || mouse.containsMouse ? Theme.bg2 : Theme.bg1
                                 opacity: root.dragging === modelData ? 0.4 : hiddenHere ? 0.6 : 1
                                 border.width: marked ? 2 : 1
-                                border.color: marked ? Theme.accentLight : Theme.bg2
+                                border.color: marked ? Theme.accentLight : Theme.mark
                                 Behavior on color {
                                     ColorAnimation { duration: Theme.dur(Theme.animFast) }
                                 }

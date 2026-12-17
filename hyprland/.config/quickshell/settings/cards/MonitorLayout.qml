@@ -122,7 +122,7 @@ ColumnLayout {
                 radius: Math.max(2, Theme.radius - 2)
                 color: moving ? Theme.tinted(Theme.accent, 0.25) : Theme.bg1
                 border.width: chosen || joined ? 2 : 1
-                border.color: chosen || joined ? Theme.accent : mouse.containsMouse ? Theme.fg4 : Theme.bg2
+                border.color: chosen || joined ? Theme.accent : mouse.containsMouse ? Theme.fg4 : Theme.mark
                 z: moving ? 2 : 1
 
                 ColumnLayout {

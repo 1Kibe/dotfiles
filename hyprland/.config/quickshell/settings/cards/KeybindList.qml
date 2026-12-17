@@ -129,7 +129,7 @@ ColumnLayout {
                                 radius: Math.max(2, Theme.radius - 3)
                                 color: Theme.bg1
                                 border.width: 1
-                                border.color: Theme.bg2
+                                border.color: Theme.mark
                                 Text {
                                     id: keyText
                                     anchors.centerIn: parent

@@ -40,7 +40,7 @@ Rectangle {
         Text {
             visible: root.icon !== ""
             text: root.icon
-            color: root.enabled ? Theme.text : Theme.bg2
+            color: root.enabled ? Theme.text : Theme.mark
             font.family: Theme.font
             font.pointSize: Theme.fontSize + 1
         }
@@ -48,7 +48,7 @@ Rectangle {
             visible: root.label !== ""
             text: root.label
             // Bright on a filled background (active or danger), muted otherwise
-            color: !root.enabled ? Theme.bg2 : root.active || root.danger ? Theme.text : Theme.fg4
+            color: !root.enabled ? Theme.mark : root.active || root.danger ? Theme.text : Theme.fg4
             font.family: Theme.font
             font.pointSize: Theme.fontSize - 1
         }

@@ -278,7 +278,7 @@ AttachedPanel {
                 anchors.verticalCenter: parent.verticalCenter
                 height: 4
                 radius: 2
-                color: Theme.bg2
+                color: Theme.markSoft
 
                 Rectangle {
                     width: root.hasPlayer && root.player.length > 0
