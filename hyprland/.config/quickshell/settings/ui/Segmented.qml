@@ -67,7 +67,7 @@ Rectangle {
                 height: 24
                 radius: Math.max(0, Theme.radius - 2)
                 color: chosen && Theme.reduceMotion ? Theme.accent
-                     : !chosen && !soon && mouse.containsMouse ? Theme.bg2 : Theme.alpha(Theme.bg2, 0)
+                     : !chosen && !soon && mouse.containsMouse ? Theme.veil : Theme.alpha(Theme.veil, 0)
                 Behavior on color {
                     ColorAnimation { duration: Theme.dur(Theme.animFast) }
                 }

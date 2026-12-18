@@ -185,8 +185,13 @@ var GLASS = {
 }
 // The hover veil over the glass (Theme.veil), and what every ink reaches over
 // both, measured on grays: a little over 4.5, for the colored ones
-var GLASS_VEIL = 0.05
+var GLASS_VEIL = 0.10
 var GLASS_INK = 4.6
+// The veils that add up in the settings: a group at rest (Theme.groupFill), its
+// row and a button in it, both under the mouse. Only `text` is measured over
+// the three: it is the ink of that third layer, and the others would fade
+var VEILS = { group: 0.05, row: GLASS_VEIL, button: GLASS_VEIL }
+var GLASS_STACK = 1 - (1 - VEILS.group) * (1 - VEILS.row) * (1 - VEILS.button)
 // The glass's colors and the strength each one starts with
 var GLASS_COLORS = ["auto", "dark", "light", "accent", "clear"]
 var GLASS_START = { auto: 0.15, dark: 0.15, light: 0.45, accent: 0.3, clear: 0 }
@@ -263,6 +268,9 @@ function glass(f, options) {
     for (const k of Palettes.ROLES)
         roles[k] = ["fg", "fg2", "fg4", "text", "gray"].includes(k) ? inkOn(base.roles[k].toLowerCase(), dark, range)
                                                                     : base.roles[k].toLowerCase()
+    const deep = Palettes.luminance(blend(grayAt(b.dense), roles.fg, GLASS_STACK))
+    roles.text = inkOn(base.roles.text.toLowerCase(), dark, dark ? { lo: 0, hi: Math.max(range.hi, deep) }
+                                                                 : { lo: Math.min(range.lo, deep), hi: 1 })
     Object.assign(roles, marks(roles, dark, range))
     const named = {}
     for (const k of Palettes.NAMED)

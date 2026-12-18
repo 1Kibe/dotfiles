@@ -68,7 +68,7 @@ Item {
                     anchors.margins: 4
                     radius: Theme.radius
                     borderColor: modelData === root.current ? Theme.accentLight
-                               : mouse.containsMouse ? Theme.bg2 : Theme.alpha(Theme.bg2, 0)
+                               : mouse.containsMouse ? Theme.mark : Theme.alpha(Theme.mark, 0)
                     colorDuration: Theme.dur(Theme.animNormal)
                     hovered: mouse.containsMouse
                     source: "file://" + modelData.split("/").map(encodeURIComponent).join("/")

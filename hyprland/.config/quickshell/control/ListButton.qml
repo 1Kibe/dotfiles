@@ -38,7 +38,7 @@ Rectangle {
     radius: Theme.radius
     color: primary ? (mouse.pressed ? Theme.fg4 : Theme.accentLight)
          : danger ? Theme.danger
-         : mouse.pressed || mouse.containsMouse ? Theme.bg2 : Theme.bg1
+         : mouse.pressed || mouse.containsMouse ? Qt.tint(Theme.bg1, Theme.veil) : Theme.bg1
     Behavior on color {
         ColorAnimation { duration: Theme.dur(Theme.animFast) }
     }

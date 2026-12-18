@@ -130,7 +130,7 @@ Item {
                                 width: chipRow.implicitWidth + 16
                                 height: 28
                                 radius: Theme.radius
-                                color: root.dragging === modelData || mouse.containsMouse ? Theme.bg2 : Theme.bg1
+                                color: root.dragging === modelData || mouse.containsMouse ? Qt.tint(Theme.bg1, Theme.veil) : Theme.bg1
                                 opacity: root.dragging === modelData ? 0.4 : hiddenHere ? 0.6 : 1
                                 border.width: marked ? 2 : 1
                                 border.color: marked ? Theme.accentLight : Theme.mark
@@ -276,7 +276,7 @@ Item {
                     width: missingText.implicitWidth + 20
                     height: 28
                     radius: Theme.radius
-                    color: missingMouse.containsMouse ? Theme.bg2 : Theme.bg1
+                    color: missingMouse.containsMouse ? Qt.tint(Theme.bg1, Theme.veil) : Theme.bg1
                     Behavior on color {
                         ColorAnimation { duration: Theme.dur(Theme.animFast) }
                     }

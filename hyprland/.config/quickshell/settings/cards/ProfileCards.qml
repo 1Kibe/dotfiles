@@ -799,7 +799,7 @@ Item {
                         opacity: root.canAct ? 1 : 0.5
                         anchors.fill: parent
                         radius: Theme.radius - 2
-                        color: itemMouse.containsMouse ? Theme.bg2 : (menuItem.modelData.id === "remove" && root.armed ? Theme.danger : Theme.clear)
+                        color: itemMouse.containsMouse ? Theme.veil : (menuItem.modelData.id === "remove" && root.armed ? Theme.danger : Theme.clear)
                         Text {
                             x: 10
                             anchors.verticalCenter: parent.verticalCenter

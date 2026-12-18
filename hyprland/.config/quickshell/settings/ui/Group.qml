@@ -113,7 +113,7 @@ ColumnLayout {
         Layout.fillWidth: true
         implicitHeight: block.implicitHeight + (root.plain ? 0 : 4)
         radius: Theme.radius
-        color: root.plain ? Theme.alpha(Theme.veil, 0) : Theme.veil
+        color: root.plain ? Theme.alpha(Theme.groupFill, 0) : Theme.groupFill
         border.width: 1
         border.color: Theme.alpha(Theme.accentLight, root.glow)
 

@@ -353,7 +353,7 @@ ColumnLayout {
             implicitWidth: Math.max(44, moreText.implicitWidth + 18)
             implicitHeight: 26
             radius: height / 2
-            color: moreMouse.containsMouse ? Theme.bg2 : Theme.bg1
+            color: moreMouse.containsMouse ? Qt.tint(Theme.bg1, Theme.veil) : Theme.bg1
             border.width: root.chipKeyOn("more") ? Theme.focusWidth : 0
             border.color: Theme.focusRing
 

@@ -136,7 +136,9 @@ Singleton {
     // (Configurações → Tema e cores)
     property real barOpacity: 0.85
     readonly property color barFill: root.alpha(bgHard, barOpacity)
-    readonly property color veil: root.alpha(fg, root.glass ? 0.05 : 0.08)   // hover
+    readonly property color veil: root.alpha(fg, root.glass ? 0.10 : 0.08)   // hover
+    // A settings group at rest, under the hover veil of its rows
+    readonly property color groupFill: root.alpha(fg, root.glass ? 0.05 : 0.08)
     readonly property color islandFill: root.alpha(bg, root.solid(0.9))   // center island while music plays
     readonly property color coverShade: root.alpha(bgHard, 0.55)  // over the blurred cover (island)
     readonly property color panelShade: root.alpha(bgHard, 0.6)   // over the blurred cover (music panel)

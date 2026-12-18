@@ -26,7 +26,7 @@ Rectangle {
     radius: Theme.radius
     color: danger ? Theme.danger : primary ? (mouse.containsMouse ? Theme.accentLight : Theme.accent)
            : outline || flat ? (mouse.containsMouse ? Theme.tinted(Theme.accent, 0.12) : Theme.clear)
-           : mouse.containsMouse ? Theme.bg2 : "transparent"
+           : mouse.containsMouse ? Theme.veil : "transparent"
     border.width: outline || common ? 1 : 0
     border.color: outline ? Theme.accent : Theme.mark
     Behavior on color {
